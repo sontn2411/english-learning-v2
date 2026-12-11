@@ -1,0 +1,12 @@
+{% extends "layouts/base.njk" %}
+
+{% block content %}
+  <section class="max-w-lg bg-white/90 backdrop-blur-md border border-white/40 rounded-xl p-8 my-6 shadow-sm">
+    <p class="text-4xl font-display font-bold text-[#3730A3] mb-2">{{ statusCode }}</p>
+    <h1 class="text-lg font-display font-semibold text-slate-900 mb-2">{{ title }}</h1>
+    <p class="text-sm text-slate-600 mb-6">{{ message }}</p>
+    <a href="/" class="inline-flex items-center px-5 py-2.5 rounded-lg bg-[#3730A3] text-white text-sm font-medium hover:bg-indigo-900 transition">
+      Quay về tổng quan
+    </a>
+  </section>
+{% endblock %}

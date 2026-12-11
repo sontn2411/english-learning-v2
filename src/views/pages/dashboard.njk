@@ -1,0 +1,219 @@
+{% extends "layouts/base.njk" %}
+
+{% block content %}
+  <section class="h-full dashboard-shell flex flex-col overflow-hidden">
+    {% if totalSavedWords == 0 %}
+      <div class="flex-1 min-h-0 flex items-center justify-center">
+        <div class="fantasy-card max-w-lg w-full p-6 sm:p-8 text-center space-y-4">
+          <img src="/assets/dictionary.webp" alt="Từ điển" class="w-20 h-20 sm:w-24 sm:h-24 mx-auto object-contain drop-shadow-md" />
+          <div class="space-y-1.5">
+            <h1 class="text-xl sm:text-2xl font-display font-bold text-[#3B1F0E]">
+              Chào mừng đến với Sổ Tay Từ Vựng
+            </h1>
+            <p class="text-xs sm:text-sm text-[#6B4423] leading-relaxed">
+              Kho báu từ vựng của bạn đang trống. Hãy tra cứu từ tiếng Anh đầu tiên để bắt đầu hành trình chinh phục trình độ A1–A2!
+            </p>
+          </div>
+          <div class="pt-1">
+            <a
+              href="/dictionary"
+              class="inline-flex items-center justify-center px-6 py-2.5 rounded-xl bg-[#8B4513] hover:bg-[#6F350C] text-amber-50 font-display font-semibold text-sm shadow-md transition"
+            >
+              Tra cứu từ đầu tiên
+            </a>
+          </div>
+        </div>
+      </div>
+    {% else %}
+      <!-- Hàng trên: 3 thẻ chỉ số tổng quan dùng khung fantasy-card-01..03 -->
+      <div class="shrink-0 dashboard-stats-grid">
+        <!-- Card 1: Tổng số từ đã lưu -->
+        <div
+          class="fantasy-stat-card dashboard-stat-top flex flex-col justify-between"
+          style="background-image: url('/assets/fantasy-card-01.webp');"
+        >
+          <p class="stat-label font-display font-bold text-[#1E293B] text-center">Tổng số từ đã lưu</p>
+
+          <div class="flex items-center justify-evenly gap-2 my-auto pt-1">
+            <img src="/assets/book.webp" alt="" class="stat-illus hidden sm:block scale-110 drop-shadow-sm" />
+            <div class="flex flex-col items-center text-center">
+              <p class="stat-value font-display font-extrabold text-[#1E293B]">{{ totalSavedWords }}</p>
+              <a href="/vocabulary" class="inline-flex items-center gap-1 stat-sub font-medium text-[#334155] hover:text-[#1D4ED8] mt-1">
+                <span>Đang học: {{ totalLearningWords }}</span>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 2: Tổng số từ đã học -->
+        {% set ringOffset = 113.1 - (113.1 * masteryPercent / 100) %}
+        <div
+          class="fantasy-stat-card dashboard-stat-top flex flex-col justify-between"
+          style="background-image: url('/assets/fantasy-card-02.webp');"
+        >
+          <p class="stat-label font-display font-bold text-[#1E293B] text-center">Tổng số từ đã học</p>
+
+          <div class="flex items-center justify-center gap-2.5 sm:gap-3.5 my-auto pt-1">
+            <div class="relative stat-ring shrink-0 hidden sm:flex items-center justify-center">
+              <svg class="w-full h-full -rotate-90" viewBox="0 0 44 44">
+                <circle cx="22" cy="22" r="18" fill="none" stroke="rgba(16, 185, 129, 0.2)" stroke-width="4.5" />
+                <circle
+                  cx="22"
+                  cy="22"
+                  r="18"
+                  fill="none"
+                  stroke="#10B981"
+                  stroke-width="4.5"
+                  stroke-linecap="round"
+                  stroke-dasharray="113.1"
+                  stroke-dashoffset="{{ ringOffset }}"
+                />
+              </svg>
+              <span class="absolute text-[10px] sm:text-xs font-display font-bold text-[#1E293B]">{{ masteryPercent }}%</span>
+            </div>
+
+            <div class="flex-1 max-w-[120px] text-center sm:text-left">
+              <p class="stat-value font-display font-extrabold text-[#1E293B]">{{ totalMasteredWords }}</p>
+              <div class="w-full bg-emerald-900/15 rounded-full h-1.5 sm:h-2 mt-1 overflow-hidden">
+                <div class="bg-gradient-to-r from-[#34D399] to-[#059669] h-full rounded-full" style="width: {{ masteryPercent }}%"></div>
+              </div>
+              <p class="stat-sub font-medium text-[#334155] mt-0.5">Đã thuộc ({{ masteryPercent }}%)</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 3: Cần ôn tập hôm nay -->
+        <div
+          class="fantasy-stat-card dashboard-stat-top flex flex-col justify-between"
+          style="background-image: url('/assets/fantasy-card-03.webp');"
+        >
+          <p class="stat-label font-display font-bold text-[#1E293B] text-center">Cần ôn tập hôm nay</p>
+
+          <div class="flex items-center justify-center gap-2 sm:gap-3 my-auto pt-1">
+            <div class="flex flex-col items-center">
+              <p class="stat-value font-display font-extrabold text-[#1E293B]">{{ dueReviewCount }}</p>
+              {% if dueReviewCount > 0 %}
+                <a
+                  href="/review"
+                  class="mt-1 inline-flex items-center justify-center px-4 py-1.5 bg-[length:100%_100%] bg-no-repeat bg-center text-white stat-sub font-display font-bold drop-shadow-[0_2px_4px_rgba(15,23,42,0.3)] hover:scale-105 active:scale-95 transition-transform whitespace-nowrap"
+                  style="background-image: url('/assets/bg-btn-01.webp');"
+                >
+                  <span>Ôn tập ngay</span>
+                </a>
+              {% else %}
+                <span class="mt-1 inline-flex items-center px-2.5 py-0.5 rounded-full bg-emerald-100 text-[#15803D] stat-sub font-semibold">
+                  Đã hoàn thành!
+                </span>
+              {% endif %}
+            </div>
+            <img src="/assets/cup.webp" alt="" class="stat-illus hidden sm:block drop-shadow-sm" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Hàng dưới: 2 hàng ngang trên Desktop, ẩn biểu đồ trên Mobile xoay ngang -->
+      <div class="flex-1 min-h-0 dashboard-bottom-grid">
+        <div
+          class="dashboard-chart-panel fantasy-stat-card flex-col min-h-0"
+          style="background-image: url('/assets/fantasy-card-04.webp');"
+        >
+          <div class="shrink-0 flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-amber-900/15">
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+              <h2 class="stat-heading font-display font-bold text-[#3B1F0E]">
+                Tiến độ học tập theo ngày
+              </h2>
+              <div class="flex flex-wrap items-center gap-3 text-[10px] sm:text-xs text-[#6B4423]">
+                <span class="inline-flex items-center gap-1">
+                  <span class="w-2.5 h-2.5 rounded-full bg-[#3B82F6]"></span>
+                  Từ lưu mới
+                </span>
+                <span class="inline-flex items-center gap-1">
+                  <span class="w-2.5 h-2.5 rounded-full bg-[#34D399]"></span>
+                  Từ ôn tập
+                </span>
+                <span class="inline-flex items-center gap-1">
+                  <span class="w-3 h-3 rounded-full bg-[#22C55E] text-white text-[8px] flex items-center justify-center font-bold">✓</span>
+                  Đúng
+                </span>
+                <span class="inline-flex items-center gap-1">
+                  <span class="w-3 h-3 rounded-full bg-[#EF4444] text-white text-[8px] flex items-center justify-center font-bold">✕</span>
+                  Sai
+                </span>
+              </div>
+            </div>
+            <span class="px-2.5 py-0.5 rounded-lg bg-amber-900/10 text-[#3B1F0E] text-[10px] sm:text-xs font-semibold">
+              7 ngày
+            </span>
+          </div>
+
+          <div class="hidden" aria-hidden="true">
+            {% for day in chartDays %}
+              <span
+                class="js-chart-point"
+                data-label="{{ day.label }}"
+                data-date="{{ day.statDate }}"
+                data-saved="{{ day.wordsSavedCount }}"
+                data-reviewed="{{ day.wordsReviewedCount }}"
+                data-correct="{{ day.correctAnswersCount }}"
+                data-wrong="{{ day.wrongAnswersCount }}"
+              ></span>
+            {% endfor %}
+          </div>
+
+          <div id="daily-progress-chart" class="flex-1 min-h-0 w-full pt-1.5"></div>
+        </div>
+
+        <div
+          class="fantasy-stat-card flex flex-col min-h-0"
+          style="background-image: url('/assets/fantasy-card-04.webp');"
+        >
+          <h2 class="shrink-0 stat-heading font-display font-bold text-[#3B1F0E] pb-1.5 border-b border-amber-900/15">
+            Lịch sử học tập gần đây
+          </h2>
+          <div class="flex-1 min-h-0 overflow-y-auto fantasy-scroll pr-1 mt-1.5">
+            {% if recentReviews and recentReviews.length %}
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xs sm:text-sm">
+                {% for log in recentReviews %}
+                  <div class="px-3 py-1.5 rounded-lg bg-amber-900/5 border border-amber-900/10 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                      <a href="/dictionary?q={{ log.word }}" class="font-bold text-[#3B1F0E] hover:underline truncate block">
+                        {{ log.word }}
+                      </a>
+                      <p class="text-[10px] sm:text-xs text-[#6B4423]">Mức nhớ: {{ log.newMasteryLevel }}/5</p>
+                    </div>
+                    <span class="shrink-0 px-2 py-0.5 rounded-md text-[10px] sm:text-xs font-semibold {% if log.isCorrect %}bg-emerald-100 text-[#15803D]{% else %}bg-amber-100 text-[#B45309]{% endif %}">
+                      {% if log.isCorrect %}Đã nhớ{% else %}Ôn lại{% endif %}
+                    </span>
+                  </div>
+                {% endfor %}
+              </div>
+            {% else %}
+              <p class="text-xs sm:text-sm text-[#6B4423] py-2">Chưa có lượt ôn tập nào gần đây.</p>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    {% endif %}
+  </section>
+
+  <!-- Mascot Motivation Banner ở góc trái dưới logo -->
+  <div class="mascot-banner" aria-hidden="true">
+    <div class="relative w-full">
+      <img
+        src="/assets/mascot-motivation-banner.webp"
+        alt=""
+        class="w-full h-auto object-contain"
+      />
+      <div class="mascot-banner-text text-[#3B1F0E]">
+        <p class="mascot-title font-display font-bold">Cố lên nào!</p>
+        <p class="mascot-body font-medium text-[#5C3419] mt-0.5">
+          Hôm nay hãy học thêm một vài từ mới nhé! ✨
+        </p>
+      </div>
+    </div>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+  <script src="/js/dashboard-chart.js"></script>
+{% endblock %}

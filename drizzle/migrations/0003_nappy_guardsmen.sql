@@ -1,0 +1,1 @@
+ALTER TABLE `ai_usage_logs` ADD `request_count` integer DEFAULT 1 NOT NULL;

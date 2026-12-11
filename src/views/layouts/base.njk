@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ title }} | {{ appName }}</title>
+  <link rel="icon" type="image/png" href="/assets/logo-favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Lexend:wght@500;600;700&family=Noto+Sans:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/output.css" />
+  {% block styles %}{% endblock %}
+</head>
+<body class="h-dvh w-screen overflow-hidden flex flex-col text-[#111827] antialiased select-none">
+  <div id="rotate-device-overlay" class="rotate-overlay fixed inset-0 z-50 bg-[#0F172A]/95 backdrop-blur-md text-white flex-col items-center justify-center text-center px-6 gap-4">
+    <img src="/assets/logo.png" alt="{{ appName }}" class="w-16 h-16 object-contain opacity-90" />
+    <div class="w-14 h-14 rounded-2xl border-2 border-amber-400/70 bg-amber-500/10 flex items-center justify-center animate-pulse">
+      <svg class="w-8 h-8 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M4 7V5a2 2 0 012-2h6a2 2 0 012 2v2m4 4v8a2 2 0 01-2 2H8a2 2 0 01-2-2v-8m12 0H6m11-5l3 3m0 0l-3 3m3-3h-4"/>
+      </svg>
+    </div>
+    <div class="space-y-1.5 max-w-xs">
+      <p class="font-display font-bold text-lg text-amber-200">Vui lòng xoay ngang màn hình</p>
+      <p class="text-xs text-slate-300 leading-relaxed">
+        Trò chơi học từ vựng được thiết kế dành riêng cho chế độ màn hình ngang.
+      </p>
+    </div>
+  </div>
+
+  {% include "partials/header.njk" %}
+
+  <main class="flex-1 min-h-0 w-full overflow-hidden">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- Toast notifications -->
+  <div
+    id="toast-container"
+    class="fixed top-4 right-4 z-[70] flex flex-col gap-2.5 w-[min(92vw,360px)] pointer-events-none"
+    aria-live="polite"
+    aria-atomic="true"
+  >
+    {% if noticeMessage %}
+      <div
+        role="status"
+        data-toast-type="success"
+        class="js-toast pointer-events-auto flex items-start gap-3 rounded-2xl border-2 border-[#22C55E] bg-[#FFFDF7]/95 backdrop-blur-md px-4 py-3 text-[#14532D] shadow-[0_10px_28px_rgba(15,23,42,0.22)] transition-all duration-300"
+      >
+        <span class="shrink-0 mt-0.5 w-6 h-6 rounded-full bg-[#22C55E] text-white flex items-center justify-center text-xs font-bold shadow-xs">✓</span>
+        <p class="flex-1 text-xs sm:text-sm font-medium leading-snug select-text">{{ noticeMessage }}</p>
+        <button type="button" class="js-toast-close shrink-0 text-[#15803D]/70 hover:text-[#14532D] text-sm font-bold leading-none p-0.5 cursor-pointer" aria-label="Đóng thông báo">✕</button>
+      </div>
+    {% endif %}
+
+    {% if errorMessage %}
+      <div
+        role="alert"
+        data-toast-type="error"
+        class="js-toast pointer-events-auto flex items-start gap-3 rounded-2xl border-2 border-[#EF4444] bg-[#FFFDF7]/95 backdrop-blur-md px-4 py-3 text-[#991B1B] shadow-[0_10px_28px_rgba(15,23,42,0.22)] transition-all duration-300"
+      >
+        <span class="shrink-0 mt-0.5 w-6 h-6 rounded-full bg-[#EF4444] text-white flex items-center justify-center text-xs font-bold shadow-xs">!</span>
+        <p class="flex-1 text-xs sm:text-sm font-medium leading-snug select-text">{{ errorMessage }}</p>
+        <button type="button" class="js-toast-close shrink-0 text-[#B91C1C]/70 hover:text-[#991B1B] text-sm font-bold leading-none p-0.5 cursor-pointer" aria-label="Đóng thông báo">✕</button>
+      </div>
+    {% endif %}
+  </div>
+
+  <script src="/js/main.js"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
