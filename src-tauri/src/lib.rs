@@ -56,9 +56,11 @@ pub fn run() {
             commands::review::submit_review_answer,
             commands::settings::get_ai_config_status,
             commands::settings::save_ai_config,
+            commands::settings::test_ai_connection,
             commands::settings::get_db_config_status,
             commands::settings::save_db_config,
             commands::settings::sync_database,
+            commands::settings::test_db_connection,
         ])
         .run(tauri::generate_context!())
         .expect("Lỗi khi khởi chạy ứng dụng Tauri");

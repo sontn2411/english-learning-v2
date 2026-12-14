@@ -432,6 +432,26 @@ mod tests {
         let _ = std::fs::remove_file(&test_db_path);
     }
 
+    #[tokio::test]
+    async fn test_seed_vocal_sql_executes_cleanly() {
+        let db = Database::open_in_memory().await.unwrap();
+        let conn = db.connect().await.unwrap();
+        let sql = include_str!("../../../scripts/seed_vocal.sql");
+        conn.execute_batch(sql).await.unwrap();
+
+        let count: i64 = conn
+            .query("SELECT COUNT(*) FROM vocabularies", ())
+            .await
+            .unwrap()
+            .next()
+            .await
+            .unwrap()
+            .unwrap()
+            .get(0)
+            .unwrap();
+        assert_eq!(count, 112);
+    }
+
     #[test]
     fn test_validate_turso_url() {
         assert!(validate_turso_url("libsql://my-db.turso.io").is_ok());

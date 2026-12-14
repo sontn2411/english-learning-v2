@@ -393,6 +393,21 @@ pub async fn request_ai_json<T: for<'de> Deserialize<'de>>(
         .map_err(|e| AppError::AiRequestFailed(format!("Dữ liệu JSON không hợp lệ: {}", e)))
 }
 
+/// Kiểm tra kết nối tới dịch vụ AI với cấu hình hiện tại (model, base_url, api_key).
+pub async fn test_ai_connection(cfg: &AiConfig) -> AppResult<String> {
+    let _: serde_json::Value = request_ai_json(
+        cfg,
+        "Trả về duy nhất JSON {\"ok\": true}.",
+        "Ping kiểm tra kết nối. Chỉ trả về {\"ok\": true}.",
+    )
+    .await?;
+
+    Ok(format!(
+        "Kết nối dịch vụ AI thành công (Model: {}).",
+        cfg.model
+    ))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
