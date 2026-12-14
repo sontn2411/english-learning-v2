@@ -34,14 +34,14 @@ description: "Danh sách tác vụ triển khai chi tiết cho ứng dụng desk
 
 ⚠️ **CRITICAL**: Không bắt đầu bất kỳ User Story nào trước khi Phase 2 hoàn tất.
 
-- [ ] T005 Tạo kiểu lỗi chuẩn hóa `AppError` (`INSUFFICIENT_VOCABULARY`, `AI_NOT_CONFIGURED`, `AI_REQUEST_FAILED`, `INVALID_INPUT`, `DUPLICATE_WORD`, `NOT_FOUND`) serialize thành `{ code, messageVi }` trong `src-tauri/src/error.rs`
-- [ ] T006 Tạo module khởi tạo SQLite, migration schema cho 6 bảng (`topics` với `topics.name`, `vocabularies` với `vocabularies.word`, `vocabularies.level`, `vocabularies.status`, `practice_quizzes` với `practice_quizzes.generation_mode`, `practice_questions`, `study_sessions` với `study_sessions.session_type`, `learning_history` với `learning_history.activity_date` theo `data-model.md`) và seed chủ đề mặc định trong `src-tauri/src/repositories/db.rs`
-- [ ] T007 [P] Định nghĩa các struct model & DTO (`serde::Serialize`/`Deserialize`) cho từ điển, từ vựng, bài luyện tập và Dashboard trong `src-tauri/src/models/vocabulary.rs`, `src-tauri/src/models/practice.rs`, `src-tauri/src/models/dashboard.rs` và `src-tauri/src/models/mod.rs`
-- [ ] T008 [P] Xây dựng `AiService` (đọc khóa từ `.env`/`app_config_dir()`, gọi HTTP API qua `reqwest`, timeout & parse JSON) cùng hàm kiểm tra hợp lệ `validate_dictionary_entry` và `validate_practice_questions` trong `src-tauri/src/services/ai_service.rs`
-- [ ] T009 Implement Tauri IPC commands cấu hình AI cục bộ (`get_ai_config_status`, `save_ai_config` theo `contracts/tauri-ipc-v1.md`, tuyệt đối không trả `apiKey` ra UI) trong `src-tauri/src/commands/settings.rs`
-- [ ] T010 [P] Tạo khung Web UI tiếng Việt (`index.html`, thanh điều hướng 5 màn hình + Cài đặt, hệ thống CSS theo phong cách `demo/`) trong `src/index.html`, `src/main.ts` và `src/styles/main.css`
-- [ ] T011 [P] Tạo wrapper gọi Tauri IPC `invoke()` có kiểu tĩnh và helper escape/sanitize chống XSS (`escapeHtml`, `setSafeText`) cùng component thông báo lỗi nổi (`Toast`) trong `src/api/tauriClient.ts`, `src/utils/sanitize.ts` và `src/components/toast.ts`
-- [ ] T012 Đăng ký state SQLite, quản lý cấu hình AI và các module command trong `src-tauri/src/lib.rs` và `src-tauri/src/main.rs`
+- [X] T005 Tạo kiểu lỗi chuẩn hóa `AppError` (`INSUFFICIENT_VOCABULARY`, `AI_NOT_CONFIGURED`, `AI_REQUEST_FAILED`, `INVALID_INPUT`, `DUPLICATE_WORD`, `NOT_FOUND`) serialize thành `{ code, messageVi }` trong `src-tauri/src/error.rs`
+- [X] T006 Tạo module khởi tạo SQLite, migration schema cho 6 bảng (`topics` với `topics.name`, `vocabularies` với `vocabularies.word`, `vocabularies.level`, `vocabularies.status`, `practice_quizzes` với `practice_quizzes.generation_mode`, `practice_questions`, `study_sessions` với `study_sessions.session_type`, `learning_history` với `learning_history.activity_date` theo `data-model.md`) và seed chủ đề mặc định trong `src-tauri/src/repositories/db.rs`
+- [X] T007 [P] Định nghĩa các struct model & DTO (`serde::Serialize`/`Deserialize`) cho từ điển, từ vựng, bài luyện tập và Dashboard trong `src-tauri/src/models/vocabulary.rs`, `src-tauri/src/models/practice.rs`, `src-tauri/src/models/dashboard.rs` và `src-tauri/src/models/mod.rs`
+- [X] T008 [P] Xây dựng `AiService` (đọc khóa từ `.env`/`app_config_dir()`, gọi HTTP API qua `reqwest`, timeout & parse JSON) cùng hàm kiểm tra hợp lệ `validate_dictionary_entry` và `validate_practice_questions` trong `src-tauri/src/services/ai_service.rs`
+- [X] T009 Implement Tauri IPC commands cấu hình AI cục bộ (`get_ai_config_status`, `save_ai_config` theo `contracts/tauri-ipc-v1.md`, tuyệt đối không trả `apiKey` ra UI) trong `src-tauri/src/commands/settings.rs`
+- [X] T010 [P] Tạo khung Web UI tiếng Việt (`index.html`, thanh điều hướng 5 màn hình + Cài đặt, hệ thống CSS theo phong cách `demo/`) trong `src/index.html`, `src/main.ts` và `src/styles/main.css`
+- [X] T011 [P] Tạo wrapper gọi Tauri IPC `invoke()` có kiểu tĩnh và helper escape/sanitize chống XSS (`escapeHtml`, `setSafeText`) cùng component thông báo lỗi nổi (`Toast`) trong `src/api/tauriClient.ts`, `src/utils/sanitize.ts` và `src/components/toast.ts`
+- [X] T012 Đăng ký state SQLite, quản lý cấu hình AI và các module command trong `src-tauri/src/lib.rs` và `src-tauri/src/main.rs`
 
 **Checkpoint**: Hạ tầng SQLite, AI Service Layer, bảo mật API Key và khung Web UI Tauri v2 đã sẵn sàng.
 
@@ -55,14 +55,14 @@ description: "Danh sách tác vụ triển khai chi tiết cho ứng dụng desk
 
 ### Tests cho User Story 1
 
-- [ ] T013 [P] [US1] Viết Unit Test `cargo test` kiểm tra chuẩn hóa từ khóa và `validate_dictionary_entry` (đạt chuẩn, thiếu trường bắt buộc, sai `level`) trong `src-tauri/src/services/ai_service.rs`
+- [X] T013 [P] [US1] Viết Unit Test `cargo test` kiểm tra chuẩn hóa từ khóa và `validate_dictionary_entry` (đạt chuẩn, thiếu trường bắt buộc, sai `level`) trong `src-tauri/src/services/ai_service.rs`
 
 ### Implementation cho User Story 1
 
-- [ ] T014 [US1] Cài đặt hàm tra cứu `lookup_word_with_ai` (chuẩn hóa từ khóa, kiểm tra `alreadySaved` từ SQLite, gọi `AiService` và validate 9 nhóm thông tin) trong `src-tauri/src/services/dictionary_service.rs`
-- [ ] T015 [US1] Implement Tauri IPC command `lookup_word` (theo `contracts/tauri-ipc-v1.md`) trong `src-tauri/src/commands/dictionary.rs`
-- [ ] T016 [US1] Xây dựng màn hình Từ điển AI (ô tìm kiếm, hiển thị đủ 9 nhóm thông tin, nút "Lưu vào kho cá nhân" và thông báo lỗi thân thiện) trong `src/pages/dictionary.ts`
-- [ ] T017 [US1] Tích hợp màn hình Từ điển vào bộ định tuyến giao diện trong `src/main.ts`
+- [X] T014 [US1] Cài đặt hàm tra cứu `lookup_word_with_ai` (chuẩn hóa từ khóa, kiểm tra `alreadySaved` từ SQLite, gọi `AiService` và validate 9 nhóm thông tin) trong `src-tauri/src/services/dictionary_service.rs`
+- [X] T015 [US1] Implement Tauri IPC command `lookup_word` (theo `contracts/tauri-ipc-v1.md`) trong `src-tauri/src/commands/dictionary.rs`
+- [X] T016 [US1] Xây dựng màn hình Từ điển AI (ô tìm kiếm, hiển thị đủ 9 nhóm thông tin, nút "Lưu vào kho cá nhân" và thông báo lỗi thân thiện) trong `src/pages/dictionary.ts`
+- [X] T017 [US1] Tích hợp màn hình Từ điển vào bộ định tuyến giao diện trong `src/main.ts`
 
 **Checkpoint**: User Story 1 hoạt động độc lập, tra cứu từ điển AI và bảo mật khóa truy cập hoàn chỉnh.
 
@@ -76,14 +76,14 @@ description: "Danh sách tác vụ triển khai chi tiết cho ứng dụng desk
 
 ### Tests cho User Story 2
 
-- [ ] T018 [P] [US2] Viết Unit/Integration Test `cargo test` cho `vocabulary_service` & `vocabulary_repo` (chặn trùng `vocabularies.word`, kiểm tra `vocabularies.level` & `vocabularies.status`, cập nhật `learning_history.activity_date` theo `data-model.md`) trong `src-tauri/src/services/vocabulary_service.rs`
+- [X] T018 [P] [US2] Viết Unit/Integration Test `cargo test` cho `vocabulary_service` & `vocabulary_repo` (chặn trùng `vocabularies.word`, kiểm tra `vocabularies.level` & `vocabularies.status`, cập nhật `learning_history.activity_date` theo `data-model.md`) trong `src-tauri/src/services/vocabulary_service.rs`
 
 ### Implementation cho User Story 2
 
-- [ ] T019 [US2] Cài đặt `vocabulary_repo.rs` thao tác CRUD bảng `topics` (`topics.name`) và `vocabularies` (`vocabularies.word`, `vocabularies.level`, `vocabularies.status` theo `data-model.md`) kèm tìm kiếm/lọc đa điều kiện trong `src-tauri/src/repositories/vocabulary_repo.rs`
-- [ ] T020 [US2] Cài đặt `vocabulary_service.rs` (kiểm tra trùng lặp `DUPLICATE_WORD`, validate dữ liệu đầu vào, ghi nhận `words_added` vào `learning_history.activity_date` theo `data-model.md`) trong `src-tauri/src/services/vocabulary_service.rs`
-- [ ] T021 [US2] Implement Tauri IPC commands (`list_topics`, `create_topic`, `list_vocabularies`, `save_vocabulary`, `update_vocabulary`, `delete_vocabulary` theo `contracts/tauri-ipc-v1.md`) trong `src-tauri/src/commands/vocabulary.rs`
-- [ ] T022 [US2] Xây dựng màn hình Kho từ vựng cá nhân (tìm kiếm, bộ lọc chủ đề/CEFR/trạng thái `Mới lưu`/`Đang học`/`Đã thuộc`, tạo chủ đề mới, modal xem/sửa ghi chú & xóa từ) trong `src/pages/vocabulary.ts`
+- [X] T019 [US2] Cài đặt `vocabulary_repo.rs` thao tác CRUD bảng `topics` (`topics.name`) và `vocabularies` (`vocabularies.word`, `vocabularies.level`, `vocabularies.status` theo `data-model.md`) kèm tìm kiếm/lọc đa điều kiện trong `src-tauri/src/repositories/vocabulary_repo.rs`
+- [X] T020 [US2] Cài đặt `vocabulary_service.rs` (kiểm tra trùng lặp `DUPLICATE_WORD`, validate dữ liệu đầu vào, ghi nhận `words_added` vào `learning_history.activity_date` theo `data-model.md`) trong `src-tauri/src/services/vocabulary_service.rs`
+- [X] T021 [US2] Implement Tauri IPC commands (`list_topics`, `create_topic`, `list_vocabularies`, `save_vocabulary`, `update_vocabulary`, `delete_vocabulary` theo `contracts/tauri-ipc-v1.md`) trong `src-tauri/src/commands/vocabulary.rs`
+- [X] T022 [US2] Xây dựng màn hình Kho từ vựng cá nhân (tìm kiếm, bộ lọc chủ đề/CEFR/trạng thái `Mới lưu`/`Đang học`/`Đã thuộc`, tạo chủ đề mới, modal xem/sửa ghi chú & xóa từ) trong `src/pages/vocabulary.ts`
 
 **Checkpoint**: User Stories 1 và 2 hoạt động liên thông đầy đủ.
 
@@ -97,16 +97,16 @@ description: "Danh sách tác vụ triển khai chi tiết cho ứng dụng desk
 
 ### Tests cho User Story 3
 
-- [ ] T023 [P] [US3] Viết Unit/Integration Test `cargo test` cho `practice_service` (ngưỡng `< 3` từ, lọc `status`/`level`/`topic_id`, đục lỗ `fill_blank` & fallback `multiple_choice`, bù đáp án nhiễu khi có 3 từ, tab AI lỗi không fallback sang `system`, tốc độ sinh đề hệ thống `< 300ms`) trong `src-tauri/src/services/practice_service.rs`
+- [X] T023 [P] [US3] Viết Unit/Integration Test `cargo test` cho `practice_service` (ngưỡng `< 3` từ, lọc `status`/`level`/`topic_id`, đục lỗ `fill_blank` & fallback `multiple_choice`, bù đáp án nhiễu khi có 3 từ, tab AI lỗi không fallback sang `system`, tốc độ sinh đề hệ thống `< 300ms`) trong `src-tauri/src/services/practice_service.rs`
 
 ### Implementation cho User Story 3
 
-- [ ] T024 [US3] Cài đặt `practice_repo.rs` lưu và truy vấn `practice_quizzes` (`practice_quizzes.generation_mode` theo `data-model.md`), `practice_questions` và `study_sessions` (`study_sessions.session_type` theo `data-model.md`) trong `src-tauri/src/repositories/practice_repo.rs`
-- [ ] T025 [US3] Cài đặt logic sinh đề **Hệ thống tạo ngẫu nhiên** (5 dạng + Tổng hợp, đục lỗ câu ví dụ cho `fill_blank` & fallback sang `multiple_choice`, bù đáp án nhiễu từ toàn kho) trong `src-tauri/src/services/practice_service.rs`
-- [ ] T026 [US3] Cài đặt logic sinh đề **AI tạo** (gọi `AiService`, không fallback khi lỗi), chấm điểm từng câu và cập nhật `learning_history.activity_date` (`words_practiced` theo `data-model.md`) trong `src-tauri/src/services/practice_service.rs`
-- [ ] T027 [US3] Implement Tauri IPC commands (`create_practice_quiz`, `get_practice_quiz`, `submit_practice_answer`, `list_practice_history` theo `contracts/tauri-ipc-v1.md`) trong `src-tauri/src/commands/practice.rs`
-- [ ] T028 [US3] Xây dựng màn hình Luyện tập 2 tab (tab Hệ thống mặc định với bộ lọc Dạng bài, Chủ đề, Trạng thái, Trình độ, Số câu; tab AI tạo; chuyển tab không reload trang; danh sách Lịch sử gắn nhãn `Hệ thống` / `AI`) trong `src/pages/practice.ts`
-- [ ] T029 [US3] Xây dựng giao diện làm bài từng bước (`step-by-step`) dùng chung cho cả 2 chế độ (hiển thị nguồn tạo, chấm điểm tức thì, đáp án chuẩn & giải thích tiếng Việt) trong `src/components/quizRunner.ts`
+- [X] T024 [US3] Cài đặt `practice_repo.rs` lưu và truy vấn `practice_quizzes` (`practice_quizzes.generation_mode` theo `data-model.md`), `practice_questions` và `study_sessions` (`study_sessions.session_type` theo `data-model.md`) trong `src-tauri/src/repositories/practice_repo.rs`
+- [X] T025 [US3] Cài đặt logic sinh đề **Hệ thống tạo ngẫu nhiên** (5 dạng + Tổng hợp, đục lỗ câu ví dụ cho `fill_blank` & fallback sang `multiple_choice`, bù đáp án nhiễu từ toàn kho) trong `src-tauri/src/services/practice_service.rs`
+- [X] T026 [US3] Cài đặt logic sinh đề **AI tạo** (gọi `AiService`, không fallback khi lỗi), chấm điểm từng câu và cập nhật `learning_history.activity_date` (`words_practiced` theo `data-model.md`) trong `src-tauri/src/services/practice_service.rs`
+- [X] T027 [US3] Implement Tauri IPC commands (`create_practice_quiz`, `get_practice_quiz`, `submit_practice_answer`, `list_practice_history` theo `contracts/tauri-ipc-v1.md`) trong `src-tauri/src/commands/practice.rs`
+- [X] T028 [US3] Xây dựng màn hình Luyện tập 2 tab (tab Hệ thống mặc định với bộ lọc Dạng bài, Chủ đề, Trạng thái, Trình độ, Số câu; tab AI tạo; chuyển tab không reload trang; danh sách Lịch sử gắn nhãn `Hệ thống` / `AI`) trong `src/pages/practice.ts`
+- [X] T029 [US3] Xây dựng giao diện làm bài từng bước (`step-by-step`) dùng chung cho cả 2 chế độ (hiển thị nguồn tạo, chấm điểm tức thì, đáp án chuẩn & giải thích tiếng Việt) trong `src/components/quizRunner.ts`
 
 **Checkpoint**: User Story 3 hoàn chỉnh với cả 2 chế độ tạo bài và kiểm thử độc lập thành công.
 
@@ -120,14 +120,14 @@ description: "Danh sách tác vụ triển khai chi tiết cho ứng dụng desk
 
 ### Tests cho User Story 4
 
-- [ ] T030 [P] [US4] Viết Unit Test `cargo test` cho thuật toán lặp lại ngắt quãng (`mastery_level` 0–5, giãn cách ngày, tự chuyển `vocabularies.status`, ưu tiên từ có `wrong_count` cao) trong `src-tauri/src/services/review_service.rs`
+- [X] T030 [P] [US4] Viết Unit Test `cargo test` cho thuật toán lặp lại ngắt quãng (`mastery_level` 0–5, giãn cách ngày, tự chuyển `vocabularies.status`, ưu tiên từ có `wrong_count` cao) trong `src-tauri/src/services/review_service.rs`
 
 ### Implementation cho User Story 4
 
-- [ ] T031 [US4] Cài đặt truy vấn hàng đợi ôn tập đến hạn (`next_review_at <= now`, sắp xếp `wrong_count DESC, mastery_level ASC, next_review_at ASC`) và cập nhật tiến độ từ trong `src-tauri/src/repositories/vocabulary_repo.rs`
-- [ ] T032 [US4] Cài đặt `review_service.rs` tính toán `mastery_level`, `vocabularies.status`, `next_review_at` (`data-model.md`) và ghi nhận `study_sessions` (`study_sessions.session_type = 'review'`) + `learning_history` trong `src-tauri/src/services/review_service.rs`
-- [ ] T033 [US4] Implement Tauri IPC commands (`get_due_reviews`, `submit_review_answer` theo `contracts/tauri-ipc-v1.md`) trong `src-tauri/src/commands/review.rs`
-- [ ] T034 [US4] Xây dựng màn hình Ôn tập theo lịch (lật thẻ / tự kiểm tra nghĩa, ghi nhận Đúng/Sai, trạng thái hoàn thành mục tiêu ngày khi hết từ đến hạn) trong `src/pages/review.ts`
+- [X] T031 [US4] Cài đặt truy vấn hàng đợi ôn tập đến hạn (`next_review_at <= now`, sắp xếp `wrong_count DESC, mastery_level ASC, next_review_at ASC`) và cập nhật tiến độ từ trong `src-tauri/src/repositories/vocabulary_repo.rs`
+- [X] T032 [US4] Cài đặt `review_service.rs` tính toán `mastery_level`, `vocabularies.status`, `next_review_at` (`data-model.md`) và ghi nhận `study_sessions` (`study_sessions.session_type = 'review'`) + `learning_history` trong `src-tauri/src/services/review_service.rs`
+- [X] T033 [US4] Implement Tauri IPC commands (`get_due_reviews`, `submit_review_answer` theo `contracts/tauri-ipc-v1.md`) trong `src-tauri/src/commands/review.rs`
+- [X] T034 [US4] Xây dựng màn hình Ôn tập theo lịch (lật thẻ / tự kiểm tra nghĩa, ghi nhận Đúng/Sai, trạng thái hoàn thành mục tiêu ngày khi hết từ đến hạn) trong `src/pages/review.ts`
 
 **Checkpoint**: User Story 4 hoạt động chính xác với thuật toán ôn tập xác định.
 
@@ -141,13 +141,13 @@ description: "Danh sách tác vụ triển khai chi tiết cho ứng dụng desk
 
 ### Tests cho User Story 5
 
-- [ ] T035 [P] [US5] Viết Integration Test `cargo test` kiểm tra độ chính xác số liệu tổng hợp của `dashboard_service` sau các thao tác lưu từ, luyện tập và ôn tập trong `src-tauri/src/services/dashboard_service.rs`
+- [X] T035 [P] [US5] Viết Integration Test `cargo test` kiểm tra độ chính xác số liệu tổng hợp của `dashboard_service` sau các thao tác lưu từ, luyện tập và ôn tập trong `src-tauri/src/services/dashboard_service.rs`
 
 ### Implementation cho User Story 5
 
-- [ ] T036 [US5] Cài đặt `history_repo.rs` truy vấn tổng hợp từ `vocabularies`, `study_sessions` và `learning_history` (`learning_history.activity_date` theo `data-model.md`) trong `src-tauri/src/repositories/history_repo.rs`
-- [ ] T037 [US5] Cài đặt `dashboard_service.rs` và Tauri IPC command `get_dashboard_summary` (`contracts/tauri-ipc-v1.md`) trong `src-tauri/src/services/dashboard_service.rs` và `src-tauri/src/commands/dashboard.rs`
-- [ ] T038 [US5] Xây dựng màn hình Dashboard tiếng Việt (thẻ chỉ số tổng quan, nút ôn tập nhanh, lịch sử gần đây, biểu đồ tiến độ và trạng thái trống thân thiện) trong `src/pages/dashboard.ts`
+- [X] T036 [US5] Cài đặt `history_repo.rs` truy vấn tổng hợp từ `vocabularies`, `study_sessions` và `learning_history` (`learning_history.activity_date` theo `data-model.md`) trong `src-tauri/src/repositories/history_repo.rs`
+- [X] T037 [US5] Cài đặt `dashboard_service.rs` và Tauri IPC command `get_dashboard_summary` (`contracts/tauri-ipc-v1.md`) trong `src-tauri/src/services/dashboard_service.rs` và `src-tauri/src/commands/dashboard.rs`
+- [X] T038 [US5] Xây dựng màn hình Dashboard tiếng Việt (thẻ chỉ số tổng quan, nút ôn tập nhanh, lịch sử gần đây, biểu đồ tiến độ và trạng thái trống thân thiện) trong `src/pages/dashboard.ts`
 
 **Checkpoint**: Toàn bộ 5 User Stories của MVP hoàn tất.
 
@@ -157,9 +157,9 @@ description: "Danh sách tác vụ triển khai chi tiết cho ứng dụng desk
 
 **Purpose**: Hoàn thiện màn hình Cài đặt AI, rà soát bảo mật API Key & XSS, và chạy kiểm chứng toàn bộ quy trình.
 
-- [ ] T039 [P] Xây dựng màn hình Cài đặt khóa AI cục bộ (chỉ hiển thị trạng thái đã cấu hình hay chưa, cho phép nhập khóa mới gửi xuống `save_ai_config`) trong `src/pages/settings.ts`
-- [ ] T040 [P] Kiểm tra bảo mật toàn diện (xác nhận không có `AI_API_KEY` trong `src/` hoặc `dist/`, xác nhận mọi chuỗi hiển thị đi qua `sanitize.ts`, kiểm tra `tauri.conf.json` capabilities tối thiểu)
-- [ ] T041 Chạy toàn bộ bộ kiểm thử `cargo test` trong `src-tauri/` và kiểm tra build TypeScript (`npm run build`) đạt 100% không lỗi
+- [X] T039 [P] Xây dựng màn hình Cài đặt khóa AI cục bộ (chỉ hiển thị trạng thái đã cấu hình hay chưa, cho phép nhập khóa mới gửi xuống `save_ai_config`) trong `src/pages/settings.ts`
+- [X] T040 [P] Kiểm tra bảo mật toàn diện (xác nhận không có `AI_API_KEY` trong `src/` hoặc `dist/`, xác nhận mọi chuỗi hiển thị đi qua `sanitize.ts`, kiểm tra `tauri.conf.json` capabilities tối thiểu)
+- [X] T041 Chạy toàn bộ bộ kiểm thử `cargo test` trong `src-tauri/` và kiểm tra build TypeScript (`npm run build`) đạt 100% không lỗi
 - [ ] T042 Chạy ứng dụng bằng `npm run tauri dev` và kiểm chứng đầu-cuối toàn bộ các kịch bản trong `specs/001-vocab-learning-mvp/quickstart.md`
 
 ---

@@ -58,3 +58,4 @@ pub struct PracticeHistoryItemDto {
     pub correct_count: i64,
     pub created_at: String,
 }
+

@@ -9,6 +9,9 @@ use std::time::Duration;
 
 const DEFAULT_BASE_URL: &str = "https://api.openai.com/v1";
 const DEFAULT_MODEL: &str = "gpt-4o-mini";
+const DEFAULT_GEMINI_BASE_URL: &str = "https://generativelanguage.googleapis.com/v1beta/openai";
+const DEFAULT_GEMINI_MODEL: &str = "gemini-2.0-flash";
+const DEFAULT_TIMEOUT_MS: u64 = 25_000;
 const VALID_CEFR_LEVELS: &[&str] = &["A1", "A2", "B1", "B2", "C1", "C2"];
 
 /// Cấu hình dịch vụ AI lưu giữ hoàn toàn trong tiến trình Rust Backend.
@@ -18,6 +21,12 @@ pub struct AiConfig {
     pub api_key: String,
     pub base_url: String,
     pub model: String,
+    #[serde(default = "default_timeout_ms")]
+    pub timeout_ms: u64,
+}
+
+fn default_timeout_ms() -> u64 {
+    DEFAULT_TIMEOUT_MS
 }
 
 impl Default for AiConfig {
@@ -26,6 +35,7 @@ impl Default for AiConfig {
             api_key: String::new(),
             base_url: DEFAULT_BASE_URL.to_string(),
             model: DEFAULT_MODEL.to_string(),
+            timeout_ms: DEFAULT_TIMEOUT_MS,
         }
     }
 }
@@ -37,6 +47,7 @@ pub struct AiConfigState {
 
 impl AiConfigState {
     /// Nạp cấu hình AI từ tệp cục bộ (nếu có) và ghi đè bằng biến môi trường `.env` khi khả dụng.
+    /// Hỗ trợ cả `AI_API_KEY` (OpenAI-compatible) và `GEMINI_API_KEY` / `GEMINI_MODEL` từ cấu hình cũ.
     pub fn load(config_dir: &Path) -> Self {
         let _ = dotenvy::dotenv();
         let config_path = config_dir.join("ai_config.json");
@@ -45,20 +56,47 @@ impl AiConfigState {
             .and_then(|raw| serde_json::from_str::<AiConfig>(&raw).ok())
             .unwrap_or_default();
 
-        if let Ok(key) = std::env::var("AI_API_KEY") {
-            let trimmed = key.trim().to_string();
-            if !trimmed.is_empty() && trimmed != "your_api_key_here" {
-                cfg.api_key = trimmed;
-            }
+        let ai_key = std::env::var("AI_API_KEY")
+            .ok()
+            .map(|v| v.trim().to_string())
+            .filter(|v| !v.is_empty() && v != "your_api_key_here");
+        let gemini_key = std::env::var("GEMINI_API_KEY")
+            .ok()
+            .map(|v| v.trim().to_string())
+            .filter(|v| !v.is_empty() && v != "your_api_key_here");
+
+        let using_gemini = ai_key.is_none() && gemini_key.is_some();
+        if let Some(key) = ai_key.or(gemini_key) {
+            cfg.api_key = key;
         }
+
         if let Ok(url) = std::env::var("AI_BASE_URL") {
-            if !url.trim().is_empty() {
-                cfg.base_url = url.trim().trim_end_matches('/').to_string();
+            if let Ok(valid) = validate_ai_base_url(&url) {
+                if !url.trim().is_empty() {
+                    cfg.base_url = valid;
+                }
             }
+        } else if using_gemini {
+            cfg.base_url = DEFAULT_GEMINI_BASE_URL.to_string();
         }
+
         if let Ok(model) = std::env::var("AI_MODEL") {
             if !model.trim().is_empty() {
                 cfg.model = model.trim().to_string();
+            }
+        } else if let Ok(model) = std::env::var("GEMINI_MODEL") {
+            if !model.trim().is_empty() {
+                cfg.model = model.trim().to_string();
+            }
+        } else if using_gemini {
+            cfg.model = DEFAULT_GEMINI_MODEL.to_string();
+        }
+
+        if let Ok(ms) = std::env::var("AI_TIMEOUT_MS") {
+            if let Ok(parsed) = ms.trim().parse::<u64>() {
+                if (3_000..=120_000).contains(&parsed) {
+                    cfg.timeout_ms = parsed;
+                }
             }
         }
 
@@ -80,12 +118,7 @@ impl AiConfigState {
         })
     }
 
-    pub fn save(
-        &self,
-        api_key: String,
-        base_url: String,
-        model: String,
-    ) -> AppResult<AiConfigStatusDto> {
+    pub fn save(&self, api_key: String, base_url: String, model: String) -> AppResult<AiConfigStatusDto> {
         let clean_key = api_key.trim().to_string();
         if clean_key.is_empty() {
             return Err(AppError::InvalidInput(
@@ -93,11 +126,7 @@ impl AiConfigState {
             ));
         }
 
-        let clean_url = if base_url.trim().is_empty() {
-            DEFAULT_BASE_URL.to_string()
-        } else {
-            base_url.trim().trim_end_matches('/').to_string()
-        };
+        let clean_url = validate_ai_base_url(&base_url)?;
 
         let clean_model = if model.trim().is_empty() {
             DEFAULT_MODEL.to_string()
@@ -105,10 +134,17 @@ impl AiConfigState {
             model.trim().to_string()
         };
 
+        let current_timeout = self
+            .config
+            .read()
+            .map(|c| c.timeout_ms)
+            .unwrap_or(DEFAULT_TIMEOUT_MS);
+
         let updated = AiConfig {
             api_key: clean_key,
             base_url: clean_url,
             model: clean_model,
+            timeout_ms: current_timeout,
         };
 
         if let Some(parent) = self.config_path.parent() {
@@ -117,8 +153,9 @@ impl AiConfigState {
             })?;
         }
         let serialized = serde_json::to_string_pretty(&updated)?;
-        std::fs::write(&self.config_path, serialized)
-            .map_err(|e| AppError::InternalError(format!("Không lưu được cấu hình AI: {}", e)))?;
+        std::fs::write(&self.config_path, serialized).map_err(|e| {
+            AppError::InternalError(format!("Không lưu được cấu hình AI: {}", e))
+        })?;
 
         let mut guard = self
             .config
@@ -129,6 +166,31 @@ impl AiConfigState {
 
         self.status()
     }
+}
+
+/// Kiểm tra URL dịch vụ AI: chỉ cho phép HTTPS hoặc HTTP trên localhost/127.0.0.1.
+pub fn validate_ai_base_url(raw: &str) -> AppResult<String> {
+    let trimmed = raw.trim().trim_end_matches('/');
+    if trimmed.is_empty() {
+        return Ok(DEFAULT_BASE_URL.to_string());
+    }
+
+    let lower = trimmed.to_ascii_lowercase();
+    let is_https = lower.starts_with("https://") && trimmed.len() > "https://".len();
+    let is_local_http = lower == "http://localhost"
+        || lower.starts_with("http://localhost:")
+        || lower.starts_with("http://localhost/")
+        || lower == "http://127.0.0.1"
+        || lower.starts_with("http://127.0.0.1:")
+        || lower.starts_with("http://127.0.0.1/");
+
+    if !is_https && !is_local_http {
+        return Err(AppError::InvalidInput(
+            "URL dịch vụ AI phải sử dụng HTTPS (hoặc HTTP với localhost/127.0.0.1).".to_string(),
+        ));
+    }
+
+    Ok(trimmed.to_string())
 }
 
 /// Chuẩn hóa và kiểm tra từ khóa tiếng Anh trước khi tra cứu hoặc lưu trữ.
@@ -285,12 +347,14 @@ pub async fn request_ai_json<T: for<'de> Deserialize<'de>>(
         return Err(AppError::AiNotConfigured);
     }
 
+    let timeout_ms = cfg.timeout_ms.clamp(3_000, 120_000);
     let client = Client::builder()
-        .timeout(Duration::from_secs(25))
+        .timeout(Duration::from_millis(timeout_ms))
         .build()
         .map_err(|e| AppError::AiRequestFailed(e.to_string()))?;
 
-    let endpoint = format!("{}/chat/completions", cfg.base_url.trim_end_matches('/'));
+    let safe_base_url = validate_ai_base_url(&cfg.base_url)?;
+    let endpoint = format!("{}/chat/completions", safe_base_url);
     let body = serde_json::json!({
         "model": cfg.model,
         "temperature": 0.3,
@@ -334,14 +398,71 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_normalize_english_word() {
+    fn test_validate_ai_base_url() {
         assert_eq!(
-            normalize_english_word("  Breakfast  ").unwrap(),
-            "breakfast"
+            validate_ai_base_url("").unwrap(),
+            "https://api.openai.com/v1"
         );
+        assert_eq!(
+            validate_ai_base_url("https://api.openai.com/v1/").unwrap(),
+            "https://api.openai.com/v1"
+        );
+        assert!(validate_ai_base_url("http://localhost:11434/v1").is_ok());
+        assert!(validate_ai_base_url("http://127.0.0.1:1234/v1").is_ok());
+        assert!(validate_ai_base_url("http://example.com/v1").is_err());
+        assert!(validate_ai_base_url("ftp://example.com").is_err());
+    }
+
+    #[test]
+    fn test_validate_gemini_default_base_url() {
+        assert!(validate_ai_base_url(DEFAULT_GEMINI_BASE_URL).is_ok());
+    }
+
+    #[test]
+    fn test_normalize_english_word() {
+        assert_eq!(normalize_english_word("  Breakfast  ").unwrap(), "breakfast");
         assert_eq!(normalize_english_word("ice   cream").unwrap(), "ice cream");
         assert!(normalize_english_word("   ").is_err());
         assert!(normalize_english_word("hello@123").is_err());
+    }
+
+    #[test]
+    fn test_validate_dictionary_entry_valid_and_invalid_level() {
+        let valid = RawAiDictionaryPayload {
+            word: Some("breakfast".to_string()),
+            meaning_vi: Some("bữa sáng".to_string()),
+            definition_en: Some("the first meal of the day".to_string()),
+            ipa: Some("/ˈbrek.fəst/".to_string()),
+            part_of_speech: Some("noun".to_string()),
+            level: Some("a1".to_string()),
+            examples: Some(vec![ExamplePair {
+                en: "I eat breakfast at 7 a.m.".to_string(),
+                vi: "Tôi ăn sáng lúc 7 giờ.".to_string(),
+            }]),
+            synonyms: Some(vec!["morning meal".to_string()]),
+            antonyms: Some(vec![]),
+            collocations: Some(vec!["have breakfast".to_string()]),
+        };
+        let dto = validate_dictionary_entry(valid, true).expect("Dữ liệu hợp lệ");
+        assert_eq!(dto.level, "A1");
+        assert!(dto.already_saved);
+
+        let bad_level = RawAiDictionaryPayload {
+            word: Some("breakfast".to_string()),
+            meaning_vi: Some("bữa sáng".to_string()),
+            definition_en: Some("the first meal of the day".to_string()),
+            ipa: Some("/ˈbrek.fəst/".to_string()),
+            part_of_speech: Some("noun".to_string()),
+            level: Some("BEGINNER".to_string()),
+            examples: Some(vec![ExamplePair {
+                en: "I eat breakfast at 7 a.m.".to_string(),
+                vi: "Tôi ăn sáng lúc 7 giờ.".to_string(),
+            }]),
+            synonyms: None,
+            antonyms: None,
+            collocations: None,
+        };
+        assert!(validate_dictionary_entry(bad_level, false).is_err());
     }
 
     #[test]
@@ -364,3 +485,4 @@ mod tests {
         assert!(validate_dictionary_entry(bad, false).is_err());
     }
 }
+

@@ -14,3 +14,4 @@ export function showToast(message: string, type: ToastType = "info"): void {
     toast.remove();
   }, 4200);
 }
+

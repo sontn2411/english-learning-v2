@@ -22,9 +22,8 @@ impl Database {
     /// Mở hoặc tạo mới SQLite database tại `db_path`, chạy migration và seed chủ đề mặc định.
     pub fn open(db_path: &Path) -> AppResult<Self> {
         if let Some(parent) = db_path.parent() {
-            std::fs::create_dir_all(parent).map_err(|e| {
-                AppError::DatabaseError(format!("Không tạo được thư mục DB: {}", e))
-            })?;
+            std::fs::create_dir_all(parent)
+                .map_err(|e| AppError::DatabaseError(format!("Không tạo được thư mục DB: {}", e)))?;
         }
         let conn = Connection::open(db_path)?;
         let db = Self {
@@ -160,11 +159,9 @@ mod tests {
         let db = Database::open_in_memory().expect("Mở DB in-memory thành công");
         let conn = db.conn.lock().unwrap();
         let count: i64 = conn
-            .query_row(
-                "SELECT COUNT(*) FROM topics WHERE is_default = 1",
-                [],
-                |r| r.get(0),
-            )
+            .query_row("SELECT COUNT(*) FROM topics WHERE is_default = 1", [], |r| {
+                r.get(0)
+            })
             .unwrap();
         assert_eq!(count, DEFAULT_TOPICS.len() as i64);
     }
@@ -190,3 +187,4 @@ mod tests {
         assert!(bad_status.is_err());
     }
 }
+

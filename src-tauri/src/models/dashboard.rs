@@ -42,3 +42,4 @@ pub struct AiConfigStatusDto {
     pub base_url: String,
     pub model: String,
 }
+

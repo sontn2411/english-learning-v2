@@ -104,3 +104,4 @@ pub struct UpdateVocabularyInput {
 pub struct ReviewItemDto {
     pub vocabulary: VocabularyDto,
 }
+

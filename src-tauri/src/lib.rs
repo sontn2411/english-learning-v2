@@ -30,6 +30,20 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            commands::dashboard::get_dashboard_summary,
+            commands::dictionary::lookup_word,
+            commands::vocabulary::list_topics,
+            commands::vocabulary::create_topic,
+            commands::vocabulary::list_vocabularies,
+            commands::vocabulary::save_vocabulary,
+            commands::vocabulary::update_vocabulary,
+            commands::vocabulary::delete_vocabulary,
+            commands::practice::create_practice_quiz,
+            commands::practice::get_practice_quiz,
+            commands::practice::submit_practice_answer,
+            commands::practice::list_practice_history,
+            commands::review::get_due_reviews,
+            commands::review::submit_review_answer,
             commands::settings::get_ai_config_status,
             commands::settings::save_ai_config,
         ])

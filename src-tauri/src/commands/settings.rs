@@ -19,3 +19,4 @@ pub fn save_ai_config(
 ) -> AppResult<AiConfigStatusDto> {
     ai_state.save(api_key, base_url, model)
 }
+

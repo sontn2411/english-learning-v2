@@ -17,3 +17,4 @@ export function setSafeText(el: Element | null, text: string): void {
     el.textContent = text;
   }
 }
+
