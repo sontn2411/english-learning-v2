@@ -24,27 +24,27 @@ pub async fn create_practice_quiz(
 }
 
 #[tauri::command]
-pub fn get_practice_quiz(
+pub async fn get_practice_quiz(
     db: State<'_, Database>,
     quiz_id: i64,
 ) -> AppResult<PracticeQuizDetailDto> {
-    practice_service::get_practice_quiz(&db, quiz_id)
+    practice_service::get_practice_quiz(&db, quiz_id).await
 }
 
 #[tauri::command]
-pub fn submit_practice_answer(
+pub async fn submit_practice_answer(
     db: State<'_, Database>,
     quiz_id: i64,
     question_id: i64,
     user_answer: String,
 ) -> AppResult<SubmitPracticeAnswerResponse> {
-    practice_service::submit_practice_answer(&db, quiz_id, question_id, &user_answer)
+    practice_service::submit_practice_answer(&db, quiz_id, question_id, &user_answer).await
 }
 
 #[tauri::command]
-pub fn list_practice_history(
+pub async fn list_practice_history(
     db: State<'_, Database>,
     limit: Option<usize>,
 ) -> AppResult<Vec<PracticeHistoryItemDto>> {
-    practice_service::list_practice_history(&db, limit.unwrap_or(15))
+    practice_service::list_practice_history(&db, limit.unwrap_or(15)).await
 }

@@ -5,42 +5,42 @@ use crate::models::vocabulary::{
 };
 use crate::repositories::db::Database;
 use chrono::Utc;
-use rusqlite::{params, OptionalExtension, Row};
+use libsql::{params, params_from_iter, Row, Value};
 
 fn parse_json_vec<T: serde::de::DeserializeOwned>(raw: &str) -> Vec<T> {
     serde_json::from_str::<Vec<T>>(raw).unwrap_or_default()
 }
 
 /// Ánh xạ một dòng truy vấn từ `vocabularies LEFT JOIN topics` sang `VocabularyDto`.
-pub fn map_vocabulary_row(row: &Row<'_>) -> rusqlite::Result<VocabularyDto> {
-    let examples_raw: String = row.get("examples_json")?;
-    let synonyms_raw: String = row.get("synonyms_json")?;
-    let antonyms_raw: String = row.get("antonyms_json")?;
-    let collocations_raw: String = row.get("collocations_json")?;
+pub fn map_vocabulary_row(row: &Row) -> AppResult<VocabularyDto> {
+    let examples_raw: String = row.get(7)?;
+    let synonyms_raw: String = row.get(8)?;
+    let antonyms_raw: String = row.get(9)?;
+    let collocations_raw: String = row.get(10)?;
 
     Ok(VocabularyDto {
-        id: row.get("id")?,
-        word: row.get("word")?,
-        meaning_vi: row.get("meaning_vi")?,
-        definition_en: row.get("definition_en")?,
-        ipa: row.get("ipa")?,
-        part_of_speech: row.get("part_of_speech")?,
-        level: row.get("level")?,
+        id: row.get(0)?,
+        word: row.get(1)?,
+        meaning_vi: row.get(2)?,
+        definition_en: row.get(3)?,
+        ipa: row.get(4)?,
+        part_of_speech: row.get(5)?,
+        level: row.get(6)?,
         examples: parse_json_vec::<ExamplePair>(&examples_raw),
         synonyms: parse_json_vec::<String>(&synonyms_raw),
         antonyms: parse_json_vec::<String>(&antonyms_raw),
         collocations: parse_json_vec::<String>(&collocations_raw),
-        notes: row.get("notes")?,
-        topic_id: row.get("topic_id")?,
-        topic_name: row.get("topic_name")?,
-        status: row.get("status")?,
-        mastery_level: row.get("mastery_level")?,
-        correct_count: row.get("correct_count")?,
-        wrong_count: row.get("wrong_count")?,
-        consecutive_correct: row.get("consecutive_correct")?,
-        next_review_at: row.get("next_review_at")?,
-        created_at: row.get("created_at")?,
-        updated_at: row.get("updated_at")?,
+        notes: row.get(11)?,
+        topic_id: row.get(12)?,
+        topic_name: row.get(13)?,
+        status: row.get(14)?,
+        mastery_level: row.get(15)?,
+        correct_count: row.get(16)?,
+        wrong_count: row.get(17)?,
+        consecutive_correct: row.get(18)?,
+        next_review_at: row.get(19)?,
+        created_at: row.get(20)?,
+        updated_at: row.get(21)?,
     })
 }
 
@@ -54,47 +54,38 @@ const SELECT_VOCAB_BASE: &str = "
     LEFT JOIN topics t ON t.id = v.topic_id
 ";
 
-pub fn list_topics(db: &Database) -> AppResult<Vec<TopicDto>> {
-    let conn = db
-        .conn
-        .lock()
-        .map_err(|_| AppError::DatabaseError("Không khóa được kết nối DB".to_string()))?;
+pub async fn list_topics(db: &Database) -> AppResult<Vec<TopicDto>> {
+    let conn = db.connect().await?;
+    let mut rows = conn
+        .query(
+            "SELECT t.id, t.name, t.is_default, COUNT(v.id) AS word_count
+             FROM topics t
+             LEFT JOIN vocabularies v ON v.topic_id = t.id
+             GROUP BY t.id
+             ORDER BY t.is_default DESC, t.name ASC",
+            (),
+        )
+        .await?;
 
-    let mut stmt = conn.prepare(
-        "SELECT t.id, t.name, t.is_default, COUNT(v.id) AS word_count
-         FROM topics t
-         LEFT JOIN vocabularies v ON v.topic_id = t.id
-         GROUP BY t.id
-         ORDER BY t.is_default DESC, t.name ASC",
-    )?;
-
-    let rows = stmt.query_map([], |row| {
+    let mut topics = Vec::new();
+    while let Some(row) = rows.next().await? {
         let is_default_int: i64 = row.get(2)?;
-        Ok(TopicDto {
+        topics.push(TopicDto {
             id: row.get(0)?,
             name: row.get(1)?,
             is_default: is_default_int != 0,
             word_count: row.get(3)?,
-        })
-    })?;
-
-    let mut topics = Vec::new();
-    for item in rows {
-        topics.push(item?);
+        });
     }
     Ok(topics)
 }
 
-pub fn create_topic(db: &Database, name: &str) -> AppResult<TopicDto> {
-    let conn = db
-        .conn
-        .lock()
-        .map_err(|_| AppError::DatabaseError("Không khóa được kết nối DB".to_string()))?;
-
-    let existing: Option<i64> = conn
-        .query_row("SELECT id FROM topics WHERE name = ?1", [name], |r| r.get(0))
-        .optional()?;
-    if existing.is_some() {
+pub async fn create_topic(db: &Database, name: &str) -> AppResult<TopicDto> {
+    let conn = db.connect().await?;
+    let mut existing = conn
+        .query("SELECT id FROM topics WHERE name = ?1", params![name])
+        .await?;
+    if existing.next().await?.is_some() {
         return Err(AppError::InvalidInput(format!(
             "Chủ đề \"{}\" đã tồn tại.",
             name
@@ -102,10 +93,33 @@ pub fn create_topic(db: &Database, name: &str) -> AppResult<TopicDto> {
     }
 
     let now = Utc::now().to_rfc3339();
-    conn.execute(
-        "INSERT INTO topics (name, is_default, created_at) VALUES (?1, 0, ?2)",
-        params![name, now],
-    )?;
+    let mut has_slug = false;
+    let mut col_rows = conn.query("PRAGMA table_info(topics)", ()).await?;
+    while let Some(row) = col_rows.next().await? {
+        let col_name: String = row.get(1)?;
+        if col_name == "slug" {
+            has_slug = true;
+            break;
+        }
+    }
+
+    if has_slug {
+        let slug = format!(
+            "topic-{}",
+            Utc::now().timestamp_millis()
+        );
+        conn.execute(
+            "INSERT INTO topics (name, slug, is_default, created_at) VALUES (?1, ?2, 0, ?3)",
+            params![name, slug, now],
+        )
+        .await?;
+    } else {
+        conn.execute(
+            "INSERT INTO topics (name, is_default, created_at) VALUES (?1, 0, ?2)",
+            params![name, now],
+        )
+        .await?;
+    }
     let id = conn.last_insert_rowid();
 
     Ok(TopicDto {
@@ -116,27 +130,34 @@ pub fn create_topic(db: &Database, name: &str) -> AppResult<TopicDto> {
     })
 }
 
-pub fn list_vocabularies(db: &Database, filter: &VocabularyFilter) -> AppResult<Vec<VocabularyDto>> {
-    let conn = db
-        .conn
-        .lock()
-        .map_err(|_| AppError::DatabaseError("Không khóa được kết nối DB".to_string()))?;
-
+pub async fn list_vocabularies(
+    db: &Database,
+    filter: &VocabularyFilter,
+) -> AppResult<Vec<VocabularyDto>> {
+    let conn = db.connect().await?;
     let mut sql = String::from(SELECT_VOCAB_BASE);
     sql.push_str(" WHERE 1=1");
-    let mut bind_values: Vec<rusqlite::types::Value> = Vec::new();
+    let mut bind_values: Vec<Value> = Vec::new();
+    let mut param_idx = 1usize;
 
     if let Some(q) = filter.query.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
         let pattern = format!("%{}%", q);
-        sql.push_str(" AND (v.word LIKE ? OR v.meaning_vi LIKE ? OR v.notes LIKE ?)");
-        bind_values.push(pattern.clone().into());
-        bind_values.push(pattern.clone().into());
-        bind_values.push(pattern.into());
+        sql.push_str(&format!(
+            " AND (v.word LIKE ?{} OR v.meaning_vi LIKE ?{} OR v.notes LIKE ?{})",
+            param_idx,
+            param_idx + 1,
+            param_idx + 2
+        ));
+        param_idx += 3;
+        bind_values.push(Value::Text(pattern.clone()));
+        bind_values.push(Value::Text(pattern.clone()));
+        bind_values.push(Value::Text(pattern));
     }
 
     if let Some(topic_id) = filter.topic_id {
-        sql.push_str(" AND v.topic_id = ?");
-        bind_values.push(topic_id.into());
+        sql.push_str(&format!(" AND v.topic_id = ?{}", param_idx));
+        param_idx += 1;
+        bind_values.push(Value::Integer(topic_id));
     }
 
     if let Some(status) = filter
@@ -145,8 +166,9 @@ pub fn list_vocabularies(db: &Database, filter: &VocabularyFilter) -> AppResult<
         .map(str::trim)
         .filter(|s| !s.is_empty() && *s != "all")
     {
-        sql.push_str(" AND v.status = ?");
-        bind_values.push(status.to_string().into());
+        sql.push_str(&format!(" AND v.status = ?{}", param_idx));
+        param_idx += 1;
+        bind_values.push(Value::Text(status.to_string()));
     }
 
     if let Some(level) = filter
@@ -155,161 +177,150 @@ pub fn list_vocabularies(db: &Database, filter: &VocabularyFilter) -> AppResult<
         .map(str::trim)
         .filter(|s| !s.is_empty() && *s != "all")
     {
-        sql.push_str(" AND v.level = ?");
-        bind_values.push(level.to_uppercase().into());
+        sql.push_str(&format!(" AND v.level = ?{}", param_idx));
+        bind_values.push(Value::Text(level.to_uppercase()));
     }
 
     sql.push_str(" ORDER BY v.created_at DESC, v.id DESC");
 
-    let mut stmt = conn.prepare(&sql)?;
-    let rows = stmt.query_map(rusqlite::params_from_iter(bind_values.iter()), map_vocabulary_row)?;
-
+    let mut rows = conn.query(&sql, params_from_iter(bind_values)).await?;
     let mut list = Vec::new();
-    for item in rows {
-        list.push(item?);
+    while let Some(row) = rows.next().await? {
+        list.push(map_vocabulary_row(&row)?);
     }
     Ok(list)
 }
 
-pub fn get_vocabulary_by_id(db: &Database, id: i64) -> AppResult<VocabularyDto> {
-    let conn = db
-        .conn
-        .lock()
-        .map_err(|_| AppError::DatabaseError("Không khóa được kết nối DB".to_string()))?;
-
+pub async fn get_vocabulary_by_id(db: &Database, id: i64) -> AppResult<VocabularyDto> {
+    let conn = db.connect().await?;
     let sql = format!("{} WHERE v.id = ?1", SELECT_VOCAB_BASE);
-    conn.query_row(&sql, [id], map_vocabulary_row)
-        .optional()?
-        .ok_or_else(|| AppError::NotFound("Không tìm thấy từ vựng trong kho cá nhân.".to_string()))
+    let mut rows = conn.query(&sql, params![id]).await?;
+    let row = rows.next().await?.ok_or_else(|| {
+        AppError::NotFound("Không tìm thấy từ vựng trong kho cá nhân.".to_string())
+    })?;
+    map_vocabulary_row(&row)
 }
 
-pub fn insert_vocabulary(
+pub async fn insert_vocabulary(
     db: &Database,
     input: &SaveVocabularyInput,
     normalized_word: &str,
 ) -> AppResult<VocabularyDto> {
-    let id = {
-        let conn = db
-            .conn
-            .lock()
-            .map_err(|_| AppError::DatabaseError("Không khóa được kết nối DB".to_string()))?;
-
-        let dup: Option<i64> = conn
-            .query_row(
-                "SELECT id FROM vocabularies WHERE word = ?1",
-                [normalized_word],
-                |r| r.get(0),
-            )
-            .optional()?;
-        if dup.is_some() {
-            return Err(AppError::DuplicateWord(normalized_word.to_string()));
-        }
-
-        let now = Utc::now().to_rfc3339();
-        let today = Utc::now().format("%Y-%m-%d").to_string();
-        let examples_json = serde_json::to_string(&input.examples)?;
-        let synonyms_json = serde_json::to_string(&input.synonyms)?;
-        let antonyms_json = serde_json::to_string(&input.antonyms)?;
-        let collocations_json = serde_json::to_string(&input.collocations)?;
-
-        conn.execute(
-            "INSERT INTO vocabularies (
-                word, meaning_vi, definition_en, ipa, part_of_speech, level,
-                examples_json, synonyms_json, antonyms_json, collocations_json,
-                notes, topic_id, status, mastery_level, correct_count, wrong_count,
-                consecutive_correct, next_review_at, created_at, updated_at
-             ) VALUES (
-                ?1, ?2, ?3, ?4, ?5, ?6,
-                ?7, ?8, ?9, ?10,
-                ?11, ?12, 'new', 0, 0, 0,
-                0, ?13, ?13, ?13
-             )",
-            params![
-                normalized_word,
-                input.meaning_vi.trim(),
-                input.definition_en.trim(),
-                input.ipa.trim(),
-                input.part_of_speech.trim(),
-                input.level.trim().to_uppercase(),
-                examples_json,
-                synonyms_json,
-                antonyms_json,
-                collocations_json,
-                input.notes.trim(),
-                input.topic_id,
-                now
-            ],
-        )?;
-        let inserted_id = conn.last_insert_rowid();
-
-        conn.execute(
-            "INSERT INTO learning_history (activity_date, words_added, words_practiced, words_reviewed)
-             VALUES (?1, 1, 0, 0)
-             ON CONFLICT(activity_date) DO UPDATE SET words_added = words_added + 1",
-            [today],
-        )?;
-
-        inserted_id
-    };
-
-    get_vocabulary_by_id(db, id)
-}
-
-pub fn update_vocabulary(db: &Database, input: &UpdateVocabularyInput) -> AppResult<VocabularyDto> {
-    {
-        let conn = db
-            .conn
-            .lock()
-            .map_err(|_| AppError::DatabaseError("Không khóa được kết nối DB".to_string()))?;
-
-        let exists: Option<i64> = conn
-            .query_row("SELECT id FROM vocabularies WHERE id = ?1", [input.id], |r| {
-                r.get(0)
-            })
-            .optional()?;
-        if exists.is_none() {
-            return Err(AppError::NotFound(
-                "Không tìm thấy từ vựng cần cập nhật.".to_string(),
-            ));
-        }
-
-        let now = Utc::now().to_rfc3339();
-        if input.clear_topic.unwrap_or(false) {
-            conn.execute(
-                "UPDATE vocabularies SET topic_id = NULL, updated_at = ?1 WHERE id = ?2",
-                params![now, input.id],
-            )?;
-        } else if let Some(topic_id) = input.topic_id {
-            conn.execute(
-                "UPDATE vocabularies SET topic_id = ?1, updated_at = ?2 WHERE id = ?3",
-                params![topic_id, now, input.id],
-            )?;
-        }
-
-        if let Some(notes) = input.notes.as_deref() {
-            conn.execute(
-                "UPDATE vocabularies SET notes = ?1, updated_at = ?2 WHERE id = ?3",
-                params![notes.trim(), now, input.id],
-            )?;
-        }
-
-        if let Some(status) = input.status.as_deref() {
-            conn.execute(
-                "UPDATE vocabularies SET status = ?1, updated_at = ?2 WHERE id = ?3",
-                params![status.trim(), now, input.id],
-            )?;
-        }
+    let conn = db.connect().await?;
+    let mut dup = conn
+        .query(
+            "SELECT id FROM vocabularies WHERE word = ?1",
+            params![normalized_word],
+        )
+        .await?;
+    if dup.next().await?.is_some() {
+        return Err(AppError::DuplicateWord(normalized_word.to_string()));
     }
 
-    get_vocabulary_by_id(db, input.id)
+    let now = Utc::now().to_rfc3339();
+    let today = Utc::now().format("%Y-%m-%d").to_string();
+    let examples_json = serde_json::to_string(&input.examples)?;
+    let synonyms_json = serde_json::to_string(&input.synonyms)?;
+    let antonyms_json = serde_json::to_string(&input.antonyms)?;
+    let collocations_json = serde_json::to_string(&input.collocations)?;
+
+    conn.execute(
+        "INSERT INTO vocabularies (
+            word, meaning_vi, definition_en, ipa, part_of_speech, level,
+            examples_json, synonyms_json, antonyms_json, collocations_json,
+            notes, topic_id, status, mastery_level, correct_count, wrong_count,
+            consecutive_correct, next_review_at, created_at, updated_at
+         ) VALUES (
+            ?1, ?2, ?3, ?4, ?5, ?6,
+            ?7, ?8, ?9, ?10,
+            ?11, ?12, 'new', 0, 0, 0,
+            0, ?13, ?13, ?13
+         )",
+        params![
+            normalized_word,
+            input.meaning_vi.trim(),
+            input.definition_en.trim(),
+            input.ipa.trim(),
+            input.part_of_speech.trim(),
+            input.level.trim().to_uppercase(),
+            examples_json,
+            synonyms_json,
+            antonyms_json,
+            collocations_json,
+            input.notes.trim(),
+            input.topic_id,
+            now
+        ],
+    )
+    .await?;
+    let inserted_id = conn.last_insert_rowid();
+
+    conn.execute(
+        "INSERT INTO learning_history (activity_date, words_added, words_practiced, words_reviewed)
+         VALUES (?1, 1, 0, 0)
+         ON CONFLICT(activity_date) DO UPDATE SET words_added = words_added + 1",
+        params![today],
+    )
+    .await?;
+
+    drop(conn);
+    get_vocabulary_by_id(db, inserted_id).await
 }
 
-pub fn delete_vocabulary(db: &Database, id: i64) -> AppResult<()> {
-    let conn = db
-        .conn
-        .lock()
-        .map_err(|_| AppError::DatabaseError("Không khóa được kết nối DB".to_string()))?;
-    let affected = conn.execute("DELETE FROM vocabularies WHERE id = ?1", [id])?;
+pub async fn update_vocabulary(
+    db: &Database,
+    input: &UpdateVocabularyInput,
+) -> AppResult<VocabularyDto> {
+    let conn = db.connect().await?;
+    let mut exists = conn
+        .query("SELECT id FROM vocabularies WHERE id = ?1", params![input.id])
+        .await?;
+    if exists.next().await?.is_none() {
+        return Err(AppError::NotFound(
+            "Không tìm thấy từ vựng cần cập nhật.".to_string(),
+        ));
+    }
+
+    let now = Utc::now().to_rfc3339();
+    if input.clear_topic.unwrap_or(false) {
+        conn.execute(
+            "UPDATE vocabularies SET topic_id = NULL, updated_at = ?1 WHERE id = ?2",
+            params![now.clone(), input.id],
+        )
+        .await?;
+    } else if let Some(topic_id) = input.topic_id {
+        conn.execute(
+            "UPDATE vocabularies SET topic_id = ?1, updated_at = ?2 WHERE id = ?3",
+            params![topic_id, now.clone(), input.id],
+        )
+        .await?;
+    }
+
+    if let Some(notes) = input.notes.as_deref() {
+        conn.execute(
+            "UPDATE vocabularies SET notes = ?1, updated_at = ?2 WHERE id = ?3",
+            params![notes.trim(), now.clone(), input.id],
+        )
+        .await?;
+    }
+
+    if let Some(status) = input.status.as_deref() {
+        conn.execute(
+            "UPDATE vocabularies SET status = ?1, updated_at = ?2 WHERE id = ?3",
+            params![status.trim(), now, input.id],
+        )
+        .await?;
+    }
+
+    drop(conn);
+    get_vocabulary_by_id(db, input.id).await
+}
+
+pub async fn delete_vocabulary(db: &Database, id: i64) -> AppResult<()> {
+    let conn = db.connect().await?;
+    let affected = conn
+        .execute("DELETE FROM vocabularies WHERE id = ?1", params![id])
+        .await?;
     if affected == 0 {
         return Err(AppError::NotFound(
             "Không tìm thấy từ vựng cần xóa.".to_string(),
@@ -319,12 +330,8 @@ pub fn delete_vocabulary(db: &Database, id: i64) -> AppResult<()> {
 }
 
 /// Lấy hàng đợi từ vựng đến hạn ôn tập, ưu tiên từ hay trả lời sai lên trước.
-pub fn list_due_reviews(db: &Database, limit: usize) -> AppResult<Vec<VocabularyDto>> {
-    let conn = db
-        .conn
-        .lock()
-        .map_err(|_| AppError::DatabaseError("Không khóa được kết nối DB".to_string()))?;
-
+pub async fn list_due_reviews(db: &Database, limit: usize) -> AppResult<Vec<VocabularyDto>> {
+    let conn = db.connect().await?;
     let now = Utc::now().to_rfc3339();
     let sql = format!(
         "{} WHERE v.next_review_at <= ?1
@@ -333,18 +340,16 @@ pub fn list_due_reviews(db: &Database, limit: usize) -> AppResult<Vec<Vocabulary
         SELECT_VOCAB_BASE
     );
 
-    let mut stmt = conn.prepare(&sql)?;
-    let rows = stmt.query_map(params![now, limit as i64], map_vocabulary_row)?;
-
+    let mut rows = conn.query(&sql, params![now, limit as i64]).await?;
     let mut list = Vec::new();
-    for item in rows {
-        list.push(item?);
+    while let Some(row) = rows.next().await? {
+        list.push(map_vocabulary_row(&row)?);
     }
     Ok(list)
 }
 
 /// Lưu kết quả một lượt ôn tập, cập nhật chỉ số ghi nhớ và lịch sử học tập ngày.
-pub fn apply_review_outcome(
+pub async fn apply_review_outcome(
     db: &Database,
     vocabulary_id: i64,
     new_status: &str,
@@ -354,46 +359,44 @@ pub fn apply_review_outcome(
     consecutive_correct: i64,
     next_review_at: &str,
 ) -> AppResult<VocabularyDto> {
-    {
-        let conn = db
-            .conn
-            .lock()
-            .map_err(|_| AppError::DatabaseError("Không khóa được kết nối DB".to_string()))?;
+    let conn = db.connect().await?;
+    let now = Utc::now().to_rfc3339();
+    let today = Utc::now().format("%Y-%m-%d").to_string();
 
-        let now = Utc::now().to_rfc3339();
-        let today = Utc::now().format("%Y-%m-%d").to_string();
+    conn.execute(
+        "UPDATE vocabularies
+         SET status = ?1, mastery_level = ?2, correct_count = ?3,
+             wrong_count = ?4, consecutive_correct = ?5,
+             next_review_at = ?6, updated_at = ?7
+         WHERE id = ?8",
+        params![
+            new_status,
+            mastery_level,
+            correct_count,
+            wrong_count,
+            consecutive_correct,
+            next_review_at,
+            now.clone(),
+            vocabulary_id
+        ],
+    )
+    .await?;
 
-        conn.execute(
-            "UPDATE vocabularies
-             SET status = ?1, mastery_level = ?2, correct_count = ?3,
-                 wrong_count = ?4, consecutive_correct = ?5,
-                 next_review_at = ?6, updated_at = ?7
-             WHERE id = ?8",
-            params![
-                new_status,
-                mastery_level,
-                correct_count,
-                wrong_count,
-                consecutive_correct,
-                next_review_at,
-                now,
-                vocabulary_id
-            ],
-        )?;
+    conn.execute(
+        "INSERT INTO study_sessions (session_type, quiz_id, total_questions, correct_count, completed_at, created_at)
+         VALUES ('review', NULL, 1, ?1, ?2, ?2)",
+        params![if consecutive_correct > 0 { 1 } else { 0 }, now],
+    )
+    .await?;
 
-        conn.execute(
-            "INSERT INTO study_sessions (session_type, quiz_id, total_questions, correct_count, completed_at, created_at)
-             VALUES ('review', NULL, 1, ?1, ?2, ?2)",
-            params![if consecutive_correct > 0 { 1 } else { 0 }, now],
-        )?;
+    conn.execute(
+        "INSERT INTO learning_history (activity_date, words_added, words_practiced, words_reviewed)
+         VALUES (?1, 0, 0, 1)
+         ON CONFLICT(activity_date) DO UPDATE SET words_reviewed = words_reviewed + 1",
+        params![today],
+    )
+    .await?;
 
-        conn.execute(
-            "INSERT INTO learning_history (activity_date, words_added, words_practiced, words_reviewed)
-             VALUES (?1, 0, 0, 1)
-             ON CONFLICT(activity_date) DO UPDATE SET words_reviewed = words_reviewed + 1",
-            [today],
-        )?;
-    }
-
-    get_vocabulary_by_id(db, vocabulary_id)
+    drop(conn);
+    get_vocabulary_by_id(db, vocabulary_id).await
 }

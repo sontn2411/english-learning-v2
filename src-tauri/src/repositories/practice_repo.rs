@@ -5,7 +5,7 @@ use crate::models::practice::{
 };
 use crate::repositories::db::Database;
 use chrono::Utc;
-use rusqlite::{params, OptionalExtension};
+use libsql::params;
 
 pub struct NewPracticeQuestionRow {
     pub vocabulary_id: Option<i64>,
@@ -17,7 +17,7 @@ pub struct NewPracticeQuestionRow {
     pub order_index: i64,
 }
 
-pub fn insert_practice_quiz(
+pub async fn insert_practice_quiz(
     db: &Database,
     title: &str,
     generation_mode: &str,
@@ -27,11 +27,7 @@ pub fn insert_practice_quiz(
     filter_level: Option<&str>,
     questions: &[NewPracticeQuestionRow],
 ) -> AppResult<i64> {
-    let conn = db
-        .conn
-        .lock()
-        .map_err(|_| AppError::DatabaseError("Không khóa được kết nối DB".to_string()))?;
-
+    let conn = db.connect().await?;
     let now = Utc::now().to_rfc3339();
     conn.execute(
         "INSERT INTO practice_quizzes (
@@ -46,9 +42,10 @@ pub fn insert_practice_quiz(
             filter_status,
             filter_level,
             questions.len() as i64,
-            now
+            now.clone()
         ],
-    )?;
+    )
+    .await?;
     let quiz_id = conn.last_insert_rowid();
 
     for q in questions {
@@ -61,59 +58,54 @@ pub fn insert_practice_quiz(
             params![
                 quiz_id,
                 q.vocabulary_id,
-                q.question_type,
-                q.prompt,
+                q.question_type.as_str(),
+                q.prompt.as_str(),
                 options_json,
-                q.correct_answer,
-                q.explanation_vi,
+                q.correct_answer.as_str(),
+                q.explanation_vi.as_str(),
                 q.order_index
             ],
-        )?;
+        )
+        .await?;
     }
 
     conn.execute(
         "INSERT INTO study_sessions (session_type, quiz_id, total_questions, correct_count, created_at)
          VALUES ('practice', ?1, ?2, 0, ?3)",
         params![quiz_id, questions.len() as i64, now],
-    )?;
+    )
+    .await?;
 
     Ok(quiz_id)
 }
 
-pub fn get_practice_quiz(db: &Database, quiz_id: i64) -> AppResult<PracticeQuizDetailDto> {
-    let conn = db
-        .conn
-        .lock()
-        .map_err(|_| AppError::DatabaseError("Không khóa được kết nối DB".to_string()))?;
-
-    let quiz = conn
-        .query_row(
+pub async fn get_practice_quiz(db: &Database, quiz_id: i64) -> AppResult<PracticeQuizDetailDto> {
+    let conn = db.connect().await?;
+    let mut quiz_rows = conn
+        .query(
             "SELECT id, title, generation_mode, question_type, question_count, created_at
              FROM practice_quizzes WHERE id = ?1",
-            [quiz_id],
-            |row| {
-                Ok((
-                    row.get::<_, i64>(0)?,
-                    row.get::<_, String>(1)?,
-                    row.get::<_, String>(2)?,
-                    row.get::<_, String>(3)?,
-                    row.get::<_, i64>(4)? as usize,
-                    row.get::<_, String>(5)?,
-                ))
-            },
+            params![quiz_id],
         )
-        .optional()?
+        .await?;
+    let quiz_row = quiz_rows
+        .next()
+        .await?
         .ok_or_else(|| AppError::NotFound("Không tìm thấy bài luyện tập.".to_string()))?;
 
-    let mut stmt = conn.prepare(
-        "SELECT id, vocabulary_id, question_type, prompt, options_json,
-                user_answer, is_correct, correct_answer, explanation_vi, order_index
-         FROM practice_questions
-         WHERE quiz_id = ?1
-         ORDER BY order_index ASC",
-    )?;
+    let mut q_rows = conn
+        .query(
+            "SELECT id, vocabulary_id, question_type, prompt, options_json,
+                    user_answer, is_correct, correct_answer, explanation_vi, order_index
+             FROM practice_questions
+             WHERE quiz_id = ?1
+             ORDER BY order_index ASC",
+            params![quiz_id],
+        )
+        .await?;
 
-    let rows = stmt.query_map([quiz_id], |row| {
+    let mut questions = Vec::new();
+    while let Some(row) = q_rows.next().await? {
         let options_raw: String = row.get(4)?;
         let options: Vec<String> = serde_json::from_str(&options_raw).unwrap_or_default();
         let user_answer: Option<String> = row.get(5)?;
@@ -123,7 +115,7 @@ pub fn get_practice_quiz(db: &Database, quiz_id: i64) -> AppResult<PracticeQuizD
         let correct_ans: String = row.get(7)?;
         let explanation: String = row.get(8)?;
 
-        Ok(PracticeQuestionDto {
+        questions.push(PracticeQuestionDto {
             id: row.get(0)?,
             vocabulary_id: row.get(1)?,
             question_type: row.get(2)?,
@@ -134,54 +126,44 @@ pub fn get_practice_quiz(db: &Database, quiz_id: i64) -> AppResult<PracticeQuizD
             correct_answer: if answered { Some(correct_ans) } else { None },
             explanation_vi: if answered { Some(explanation) } else { None },
             order_index: row.get(9)?,
-        })
-    })?;
-
-    let mut questions = Vec::new();
-    for q in rows {
-        questions.push(q?);
+        });
     }
 
     Ok(PracticeQuizDetailDto {
-        id: quiz.0,
-        title: quiz.1,
-        generation_mode: quiz.2,
-        question_type: quiz.3,
-        question_count: quiz.4,
-        created_at: quiz.5,
+        id: quiz_row.get(0)?,
+        title: quiz_row.get(1)?,
+        generation_mode: quiz_row.get(2)?,
+        question_type: quiz_row.get(3)?,
+        question_count: quiz_row.get::<i64>(4)? as usize,
+        created_at: quiz_row.get(5)?,
         questions,
     })
 }
 
-pub fn submit_practice_answer(
+pub async fn submit_practice_answer(
     db: &Database,
     quiz_id: i64,
     question_id: i64,
     user_answer: &str,
 ) -> AppResult<SubmitPracticeAnswerResponse> {
-    let conn = db
-        .conn
-        .lock()
-        .map_err(|_| AppError::DatabaseError("Không khóa được kết nối DB".to_string()))?;
-
-    let row = conn
-        .query_row(
+    let conn = db.connect().await?;
+    let mut rows = conn
+        .query(
             "SELECT correct_answer, explanation_vi, user_answer
              FROM practice_questions
              WHERE id = ?1 AND quiz_id = ?2",
             params![question_id, quiz_id],
-            |r| {
-                Ok((
-                    r.get::<_, String>(0)?,
-                    r.get::<_, String>(1)?,
-                    r.get::<_, Option<String>>(2)?,
-                ))
-            },
         )
-        .optional()?
+        .await?;
+    let row = rows
+        .next()
+        .await?
         .ok_or_else(|| AppError::NotFound("Không tìm thấy câu hỏi luyện tập.".to_string()))?;
 
-    let (correct_answer, explanation_vi, existing_answer) = row;
+    let correct_answer: String = row.get(0)?;
+    let explanation_vi: String = row.get(1)?;
+    let existing_answer: Option<String> = row.get(2)?;
+
     let trimmed_user = user_answer.trim();
     let is_correct = trimmed_user.eq_ignore_ascii_case(correct_answer.trim());
 
@@ -189,24 +171,45 @@ pub fn submit_practice_answer(
         conn.execute(
             "UPDATE practice_questions SET user_answer = ?1, is_correct = ?2 WHERE id = ?3",
             params![trimmed_user, if is_correct { 1 } else { 0 }, question_id],
-        )?;
+        )
+        .await?;
     }
 
-    let remaining: i64 = conn.query_row(
-        "SELECT COUNT(*) FROM practice_questions WHERE quiz_id = ?1 AND user_answer IS NULL",
-        [quiz_id],
-        |r| r.get(0),
-    )?;
-    let correct_total: i64 = conn.query_row(
-        "SELECT COUNT(*) FROM practice_questions WHERE quiz_id = ?1 AND is_correct = 1",
-        [quiz_id],
-        |r| r.get(0),
-    )?;
-    let total_questions: i64 = conn.query_row(
-        "SELECT COUNT(*) FROM practice_questions WHERE quiz_id = ?1",
-        [quiz_id],
-        |r| r.get(0),
-    )?;
+    let remaining: i64 = conn
+        .query(
+            "SELECT COUNT(*) FROM practice_questions WHERE quiz_id = ?1 AND user_answer IS NULL",
+            params![quiz_id],
+        )
+        .await?
+        .next()
+        .await?
+        .map(|r| r.get::<i64>(0))
+        .transpose()?
+        .unwrap_or(0);
+
+    let correct_total: i64 = conn
+        .query(
+            "SELECT COUNT(*) FROM practice_questions WHERE quiz_id = ?1 AND is_correct = 1",
+            params![quiz_id],
+        )
+        .await?
+        .next()
+        .await?
+        .map(|r| r.get::<i64>(0))
+        .transpose()?
+        .unwrap_or(0);
+
+    let total_questions: i64 = conn
+        .query(
+            "SELECT COUNT(*) FROM practice_questions WHERE quiz_id = ?1",
+            params![quiz_id],
+        )
+        .await?
+        .next()
+        .await?
+        .map(|r| r.get::<i64>(0))
+        .transpose()?
+        .unwrap_or(0);
 
     let quiz_completed = remaining == 0;
     if quiz_completed && existing_answer.is_none() {
@@ -217,18 +220,21 @@ pub fn submit_practice_answer(
              SET correct_count = ?1, completed_at = ?2
              WHERE quiz_id = ?3 AND session_type = 'practice'",
             params![correct_total, now, quiz_id],
-        )?;
+        )
+        .await?;
         conn.execute(
             "INSERT INTO learning_history (activity_date, words_added, words_practiced, words_reviewed)
              VALUES (?1, 0, ?2, 0)
              ON CONFLICT(activity_date) DO UPDATE SET words_practiced = words_practiced + ?2",
             params![today, total_questions],
-        )?;
+        )
+        .await?;
     } else if existing_answer.is_none() {
         conn.execute(
             "UPDATE study_sessions SET correct_count = ?1 WHERE quiz_id = ?2 AND session_type = 'practice'",
             params![correct_total, quiz_id],
-        )?;
+        )
+        .await?;
     }
 
     Ok(SubmitPracticeAnswerResponse {
@@ -239,23 +245,26 @@ pub fn submit_practice_answer(
     })
 }
 
-pub fn list_practice_history(db: &Database, limit: usize) -> AppResult<Vec<PracticeHistoryItemDto>> {
-    let conn = db
-        .conn
-        .lock()
-        .map_err(|_| AppError::DatabaseError("Không khóa được kết nối DB".to_string()))?;
+pub async fn list_practice_history(
+    db: &Database,
+    limit: usize,
+) -> AppResult<Vec<PracticeHistoryItemDto>> {
+    let conn = db.connect().await?;
+    let mut rows = conn
+        .query(
+            "SELECT q.id, q.title, q.generation_mode, q.question_type, q.question_count,
+                    COALESCE(s.correct_count, 0) AS correct_count, q.created_at
+             FROM practice_quizzes q
+             LEFT JOIN study_sessions s ON s.quiz_id = q.id AND s.session_type = 'practice'
+             ORDER BY q.created_at DESC, q.id DESC
+             LIMIT ?1",
+            params![limit as i64],
+        )
+        .await?;
 
-    let mut stmt = conn.prepare(
-        "SELECT q.id, q.title, q.generation_mode, q.question_type, q.question_count,
-                COALESCE(s.correct_count, 0) AS correct_count, q.created_at
-         FROM practice_quizzes q
-         LEFT JOIN study_sessions s ON s.quiz_id = q.id AND s.session_type = 'practice'
-         ORDER BY q.created_at DESC, q.id DESC
-         LIMIT ?1",
-    )?;
-
-    let rows = stmt.query_map([limit as i64], |row| {
-        Ok(PracticeHistoryItemDto {
+    let mut items = Vec::new();
+    while let Some(row) = rows.next().await? {
+        items.push(PracticeHistoryItemDto {
             quiz_id: row.get(0)?,
             title: row.get(1)?,
             generation_mode: row.get(2)?,
@@ -263,12 +272,7 @@ pub fn list_practice_history(db: &Database, limit: usize) -> AppResult<Vec<Pract
             question_count: row.get(4)?,
             correct_count: row.get(5)?,
             created_at: row.get(6)?,
-        })
-    })?;
-
-    let mut items = Vec::new();
-    for item in rows {
-        items.push(item?);
+        });
     }
     Ok(items)
 }

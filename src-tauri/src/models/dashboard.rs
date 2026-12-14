@@ -43,3 +43,11 @@ pub struct AiConfigStatusDto {
     pub model: String,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DbConfigStatusDto {
+    pub mode: String,
+    pub turso_url: String,
+    pub token_configured: bool,
+}
+

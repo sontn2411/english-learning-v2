@@ -3,8 +3,8 @@ use crate::models::dashboard::DashboardSummaryDto;
 use crate::repositories::db::Database;
 use crate::repositories::history_repo;
 
-pub fn get_dashboard_summary(db: &Database) -> AppResult<DashboardSummaryDto> {
-    history_repo::get_dashboard_summary(db)
+pub async fn get_dashboard_summary(db: &Database) -> AppResult<DashboardSummaryDto> {
+    history_repo::get_dashboard_summary(db).await
 }
 
 #[cfg(test)]
@@ -17,7 +17,7 @@ mod tests {
     use crate::services::review_service::submit_review_answer;
     use crate::services::vocabulary_service::save_vocabulary;
 
-    fn add_vocab(db: &Database, word: &str, meaning: &str) -> i64 {
+    async fn add_vocab(db: &Database, word: &str, meaning: &str) -> i64 {
         save_vocabulary(
             db,
             &SaveVocabularyInput {
@@ -38,25 +38,26 @@ mod tests {
                 topic_id: None,
             },
         )
+        .await
         .unwrap()
         .id
     }
 
     #[tokio::test]
     async fn test_dashboard_summary_matches_vocab_practice_and_review() {
-        let db = Database::open_in_memory().unwrap();
-        let empty = get_dashboard_summary(&db).unwrap();
+        let db = Database::open_in_memory().await.unwrap();
+        let empty = get_dashboard_summary(&db).await.unwrap();
         assert_eq!(empty.total_words, 0);
         assert_eq!(empty.due_review_count, 0);
 
-        let id1 = add_vocab(&db, "apple", "táo");
-        add_vocab(&db, "bread", "bánh mì");
-        add_vocab(&db, "coffee", "cà phê");
+        let id1 = add_vocab(&db, "apple", "táo").await;
+        add_vocab(&db, "bread", "bánh mì").await;
+        add_vocab(&db, "coffee", "cà phê").await;
 
         // Ôn tập id1 đúng 3 lần liên tiếp -> chuyển sang mastered & giãn lịch
-        submit_review_answer(&db, id1, true).unwrap();
-        submit_review_answer(&db, id1, true).unwrap();
-        submit_review_answer(&db, id1, true).unwrap();
+        submit_review_answer(&db, id1, true).await.unwrap();
+        submit_review_answer(&db, id1, true).await.unwrap();
+        submit_review_answer(&db, id1, true).await.unwrap();
 
         // Tạo và hoàn thành 1 bài luyện tập hệ thống 3 câu
         let quiz = create_practice_quiz(
@@ -75,10 +76,10 @@ mod tests {
         .unwrap();
 
         for q in &quiz.questions {
-            submit_practice_answer(&db, quiz.id, q.id, "táo").unwrap();
+            submit_practice_answer(&db, quiz.id, q.id, "táo").await.unwrap();
         }
 
-        let summary = get_dashboard_summary(&db).unwrap();
+        let summary = get_dashboard_summary(&db).await.unwrap();
         assert_eq!(summary.total_words, 3);
         assert_eq!(summary.mastered_words, 1);
         assert_eq!(summary.new_words, 2);

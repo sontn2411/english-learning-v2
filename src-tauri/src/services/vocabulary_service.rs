@@ -9,21 +9,24 @@ use crate::services::ai_service::normalize_english_word;
 const VALID_LEVELS: &[&str] = &["A1", "A2", "B1", "B2", "C1", "C2"];
 const VALID_STATUSES: &[&str] = &["new", "learning", "mastered"];
 
-pub fn list_topics(db: &Database) -> AppResult<Vec<TopicDto>> {
-    vocabulary_repo::list_topics(db)
+pub async fn list_topics(db: &Database) -> AppResult<Vec<TopicDto>> {
+    vocabulary_repo::list_topics(db).await
 }
 
-pub fn create_topic(db: &Database, raw_name: &str) -> AppResult<TopicDto> {
+pub async fn create_topic(db: &Database, raw_name: &str) -> AppResult<TopicDto> {
     let name = raw_name.split_whitespace().collect::<Vec<_>>().join(" ");
     if name.is_empty() || name.len() > 50 {
         return Err(AppError::InvalidInput(
             "Tên chủ đề phải từ 1 đến 50 ký tự.".to_string(),
         ));
     }
-    vocabulary_repo::create_topic(db, &name)
+    vocabulary_repo::create_topic(db, &name).await
 }
 
-pub fn list_vocabularies(db: &Database, filter: &VocabularyFilter) -> AppResult<Vec<VocabularyDto>> {
+pub async fn list_vocabularies(
+    db: &Database,
+    filter: &VocabularyFilter,
+) -> AppResult<Vec<VocabularyDto>> {
     if let Some(status) = filter.status.as_deref().filter(|s| *s != "all" && !s.is_empty()) {
         if !VALID_STATUSES.contains(&status) {
             return Err(AppError::InvalidInput(
@@ -38,10 +41,10 @@ pub fn list_vocabularies(db: &Database, filter: &VocabularyFilter) -> AppResult<
             ));
         }
     }
-    vocabulary_repo::list_vocabularies(db, filter)
+    vocabulary_repo::list_vocabularies(db, filter).await
 }
 
-pub fn save_vocabulary(db: &Database, input: &SaveVocabularyInput) -> AppResult<VocabularyDto> {
+pub async fn save_vocabulary(db: &Database, input: &SaveVocabularyInput) -> AppResult<VocabularyDto> {
     let normalized_word = normalize_english_word(&input.word)?;
     if input.meaning_vi.trim().is_empty() || input.definition_en.trim().is_empty() {
         return Err(AppError::InvalidInput(
@@ -56,10 +59,13 @@ pub fn save_vocabulary(db: &Database, input: &SaveVocabularyInput) -> AppResult<
         ));
     }
 
-    vocabulary_repo::insert_vocabulary(db, input, &normalized_word)
+    vocabulary_repo::insert_vocabulary(db, input, &normalized_word).await
 }
 
-pub fn update_vocabulary(db: &Database, input: &UpdateVocabularyInput) -> AppResult<VocabularyDto> {
+pub async fn update_vocabulary(
+    db: &Database,
+    input: &UpdateVocabularyInput,
+) -> AppResult<VocabularyDto> {
     if let Some(status) = input.status.as_deref() {
         if !VALID_STATUSES.contains(&status.trim()) {
             return Err(AppError::InvalidInput(
@@ -67,11 +73,11 @@ pub fn update_vocabulary(db: &Database, input: &UpdateVocabularyInput) -> AppRes
             ));
         }
     }
-    vocabulary_repo::update_vocabulary(db, input)
+    vocabulary_repo::update_vocabulary(db, input).await
 }
 
-pub fn delete_vocabulary(db: &Database, id: i64) -> AppResult<()> {
-    vocabulary_repo::delete_vocabulary(db, id)
+pub async fn delete_vocabulary(db: &Database, id: i64) -> AppResult<()> {
+    vocabulary_repo::delete_vocabulary(db, id).await
 }
 
 #[cfg(test)]
@@ -100,35 +106,41 @@ mod tests {
         }
     }
 
-    #[test]
-    fn test_save_prevents_duplicates_and_records_learning_history() {
-        let db = Database::open_in_memory().unwrap();
-        let saved = save_vocabulary(&db, &sample_input("Breakfast")).unwrap();
+    #[tokio::test]
+    async fn test_save_prevents_duplicates_and_records_learning_history() {
+        let db = Database::open_in_memory().await.unwrap();
+        let saved = save_vocabulary(&db, &sample_input("Breakfast")).await.unwrap();
         assert_eq!(saved.word, "breakfast");
         assert_eq!(saved.status, "new");
 
-        let dup = save_vocabulary(&db, &sample_input("  BREAKFAST  "));
+        let dup = save_vocabulary(&db, &sample_input("  BREAKFAST  ")).await;
         assert!(matches!(dup, Err(AppError::DuplicateWord(_))));
 
         let today = Utc::now().format("%Y-%m-%d").to_string();
-        let conn = db.conn.lock().unwrap();
+        let conn = db.connect().await.unwrap();
         let words_added: i64 = conn
-            .query_row(
+            .query(
                 "SELECT words_added FROM learning_history WHERE activity_date = ?1",
-                [today],
-                |r| r.get(0),
+                libsql::params![today],
             )
+            .await
+            .unwrap()
+            .next()
+            .await
+            .unwrap()
+            .unwrap()
+            .get(0)
             .unwrap();
         assert_eq!(words_added, 1);
     }
 
-    #[test]
-    fn test_filter_and_update_vocabulary_status_and_notes() {
-        let db = Database::open_in_memory().unwrap();
-        let topic = create_topic(&db, "Bữa ăn").unwrap();
+    #[tokio::test]
+    async fn test_filter_and_update_vocabulary_status_and_notes() {
+        let db = Database::open_in_memory().await.unwrap();
+        let topic = create_topic(&db, "Bữa ăn").await.unwrap();
         let mut input = sample_input("dinner");
         input.topic_id = Some(topic.id);
-        let saved = save_vocabulary(&db, &input).unwrap();
+        let saved = save_vocabulary(&db, &input).await.unwrap();
 
         let updated = update_vocabulary(
             &db,
@@ -140,6 +152,7 @@ mod tests {
                 status: Some("learning".to_string()),
             },
         )
+        .await
         .unwrap();
         assert_eq!(updated.status, "learning");
         assert_eq!(updated.notes, "Bữa tối gia đình");
@@ -153,6 +166,7 @@ mod tests {
                 level: Some("A1".to_string()),
             },
         )
+        .await
         .unwrap();
         assert_eq!(filtered.len(), 1);
         assert_eq!(filtered[0].id, saved.id);

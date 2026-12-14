@@ -21,8 +21,18 @@ pub fn run() {
                 .app_config_dir()
                 .expect("Không xác định được thư mục cấu hình ứng dụng");
 
-            let db_path = app_data_dir.join("english_learning_v2.db");
-            let db = Database::open(&db_path).expect("Không khởi tạo được SQLite database");
+            let data_dir = app_data_dir.clone();
+            let config_dir = app_config_dir.clone();
+            let db = std::thread::Builder::new()
+                .name("db-init".to_string())
+                .stack_size(8 * 1024 * 1024)
+                .spawn(move || {
+                    tauri::async_runtime::block_on(Database::init(&data_dir, &config_dir))
+                })
+                .expect("Không tạo được luồng khởi tạo DB")
+                .join()
+                .expect("Luồng khởi tạo DB gặp sự cố")
+                .expect("Không khởi tạo được libSQL database");
             let ai_state = AiConfigState::load(&app_config_dir);
 
             app.manage(db);
@@ -46,6 +56,9 @@ pub fn run() {
             commands::review::submit_review_answer,
             commands::settings::get_ai_config_status,
             commands::settings::save_ai_config,
+            commands::settings::get_db_config_status,
+            commands::settings::save_db_config,
+            commands::settings::sync_database,
         ])
         .run(tauri::generate_context!())
         .expect("Lỗi khi khởi chạy ứng dụng Tauri");

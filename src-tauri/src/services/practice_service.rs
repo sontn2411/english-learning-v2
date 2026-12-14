@@ -256,7 +256,7 @@ pub async fn create_practice_quiz(
         status: req.status.clone(),
         level: req.level.clone(),
     };
-    let mut filtered = vocabulary_repo::list_vocabularies(db, &filter)?;
+    let mut filtered = vocabulary_repo::list_vocabularies(db, &filter).await?;
     if filtered.len() < MIN_WORDS_FOR_PRACTICE {
         return Err(AppError::InsufficientVocabulary {
             current: filtered.len(),
@@ -269,7 +269,7 @@ pub async fn create_practice_quiz(
     let selected = &filtered[..count];
 
     let questions: Vec<NewPracticeQuestionRow> = if mode == "system" {
-        let all_pool = vocabulary_repo::list_vocabularies(db, &VocabularyFilter::default())?;
+        let all_pool = vocabulary_repo::list_vocabularies(db, &VocabularyFilter::default()).await?;
         selected
             .iter()
             .enumerate()
@@ -329,16 +329,17 @@ pub async fn create_practice_quiz(
         req.status.as_deref(),
         req.level.as_deref(),
         &questions,
-    )?;
+    )
+    .await?;
 
-    practice_repo::get_practice_quiz(db, quiz_id)
+    practice_repo::get_practice_quiz(db, quiz_id).await
 }
 
-pub fn get_practice_quiz(db: &Database, quiz_id: i64) -> AppResult<PracticeQuizDetailDto> {
-    practice_repo::get_practice_quiz(db, quiz_id)
+pub async fn get_practice_quiz(db: &Database, quiz_id: i64) -> AppResult<PracticeQuizDetailDto> {
+    practice_repo::get_practice_quiz(db, quiz_id).await
 }
 
-pub fn submit_practice_answer(
+pub async fn submit_practice_answer(
     db: &Database,
     quiz_id: i64,
     question_id: i64,
@@ -349,11 +350,14 @@ pub fn submit_practice_answer(
             "Vui lòng chọn hoặc nhập câu trả lời trước khi nộp.".to_string(),
         ));
     }
-    practice_repo::submit_practice_answer(db, quiz_id, question_id, user_answer)
+    practice_repo::submit_practice_answer(db, quiz_id, question_id, user_answer).await
 }
 
-pub fn list_practice_history(db: &Database, limit: usize) -> AppResult<Vec<PracticeHistoryItemDto>> {
-    practice_repo::list_practice_history(db, limit.clamp(1, 50))
+pub async fn list_practice_history(
+    db: &Database,
+    limit: usize,
+) -> AppResult<Vec<PracticeHistoryItemDto>> {
+    practice_repo::list_practice_history(db, limit.clamp(1, 50)).await
 }
 
 #[cfg(test)]
@@ -363,7 +367,7 @@ mod tests {
     use crate::services::vocabulary_service::save_vocabulary;
     use std::time::Instant;
 
-    fn seed_vocab(db: &Database, word: &str, meaning: &str, example: Option<&str>) {
+    async fn seed_vocab(db: &Database, word: &str, meaning: &str, example: Option<&str>) {
         let examples = example
             .map(|en| {
                 vec![ExamplePair {
@@ -389,14 +393,15 @@ mod tests {
                 topic_id: None,
             },
         )
+        .await
         .unwrap();
     }
 
     #[tokio::test]
     async fn test_insufficient_vocabulary_returns_error() {
-        let db = Database::open_in_memory().unwrap();
-        seed_vocab(&db, "apple", "táo", None);
-        seed_vocab(&db, "banana", "chuối", None);
+        let db = Database::open_in_memory().await.unwrap();
+        seed_vocab(&db, "apple", "táo", None).await;
+        seed_vocab(&db, "banana", "chuối", None).await;
 
         let err = create_practice_quiz(
             &db,
@@ -423,11 +428,11 @@ mod tests {
 
     #[tokio::test]
     async fn test_system_fill_blank_fallback_distractors_and_speed() {
-        let db = Database::open_in_memory().unwrap();
-        seed_vocab(&db, "breakfast", "bữa sáng", Some("I eat breakfast every morning."));
-        seed_vocab(&db, "coffee", "cà phê", None);
-        seed_vocab(&db, "bread", "bánh mì", Some("She buys fresh bread."));
-        seed_vocab(&db, "water", "nước", None);
+        let db = Database::open_in_memory().await.unwrap();
+        seed_vocab(&db, "breakfast", "bữa sáng", Some("I eat breakfast every morning.")).await;
+        seed_vocab(&db, "coffee", "cà phê", None).await;
+        seed_vocab(&db, "bread", "bánh mì", Some("She buys fresh bread.")).await;
+        seed_vocab(&db, "water", "nước", None).await;
 
         let start = Instant::now();
         let quiz = create_practice_quiz(
@@ -462,10 +467,10 @@ mod tests {
 
     #[tokio::test]
     async fn test_ai_mode_without_key_errors_without_fallback() {
-        let db = Database::open_in_memory().unwrap();
-        seed_vocab(&db, "apple", "táo", None);
-        seed_vocab(&db, "banana", "chuối", None);
-        seed_vocab(&db, "orange", "cam", None);
+        let db = Database::open_in_memory().await.unwrap();
+        seed_vocab(&db, "apple", "táo", None).await;
+        seed_vocab(&db, "banana", "chuối", None).await;
+        seed_vocab(&db, "orange", "cam", None).await;
 
         let err = create_practice_quiz(
             &db,
@@ -482,6 +487,6 @@ mod tests {
         .await;
 
         assert!(matches!(err, Err(AppError::AiNotConfigured)));
-        assert!(list_practice_history(&db, 10).unwrap().is_empty());
+        assert!(list_practice_history(&db, 10).await.unwrap().is_empty());
     }
 }

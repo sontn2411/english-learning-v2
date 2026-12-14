@@ -78,8 +78,8 @@ impl serde::Serialize for AppError {
     }
 }
 
-impl From<rusqlite::Error> for AppError {
-    fn from(err: rusqlite::Error) -> Self {
+impl From<libsql::Error> for AppError {
+    fn from(err: libsql::Error) -> Self {
         Self::DatabaseError(err.to_string())
     }
 }

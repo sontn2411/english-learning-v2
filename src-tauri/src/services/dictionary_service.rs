@@ -1,4 +1,4 @@
-use crate::error::{AppError, AppResult};
+use crate::error::AppResult;
 use crate::models::vocabulary::DictionaryEntryDto;
 use crate::repositories::db::Database;
 use crate::services::ai_service::{
@@ -24,16 +24,20 @@ Hãy trả về DUY NHẤT một đối tượng JSON hợp lệ (không thêm m
 }"#;
 
 /// Kiểm tra xem từ tiếng Anh đã tồn tại trong kho cá nhân chưa.
-pub fn is_word_saved(db: &Database, normalized_word: &str) -> AppResult<bool> {
-    let conn = db
-        .conn
-        .lock()
-        .map_err(|_| AppError::DatabaseError("Không khóa được kết nối DB".to_string()))?;
-    let count: i64 = conn.query_row(
-        "SELECT COUNT(*) FROM vocabularies WHERE word = ?1",
-        [normalized_word],
-        |row| row.get(0),
-    )?;
+pub async fn is_word_saved(db: &Database, normalized_word: &str) -> AppResult<bool> {
+    let conn = db.connect().await?;
+    let mut rows = conn
+        .query(
+            "SELECT COUNT(*) FROM vocabularies WHERE word = ?1",
+            libsql::params![normalized_word],
+        )
+        .await?;
+    let count: i64 = rows
+        .next()
+        .await?
+        .map(|r| r.get::<i64>(0))
+        .transpose()?
+        .unwrap_or(0);
     Ok(count > 0)
 }
 
@@ -44,7 +48,7 @@ pub async fn lookup_word_with_ai(
     raw_word: &str,
 ) -> AppResult<DictionaryEntryDto> {
     let normalized = normalize_english_word(raw_word)?;
-    let already_saved = is_word_saved(db, &normalized)?;
+    let already_saved = is_word_saved(db, &normalized).await?;
 
     let user_prompt = format!(
         "Tra cứu từ tiếng Anh: \"{}\". Trình bày dễ hiểu cho người Việt Nam trình độ A1-A2.",
@@ -62,22 +66,23 @@ mod tests {
     use super::*;
     use chrono::Utc;
 
-    #[test]
-    fn test_is_word_saved_case_insensitive() {
-        let db = Database::open_in_memory().unwrap();
-        assert!(!is_word_saved(&db, "breakfast").unwrap());
+    #[tokio::test]
+    async fn test_is_word_saved_case_insensitive() {
+        let db = Database::open_in_memory().await.unwrap();
+        assert!(!is_word_saved(&db, "breakfast").await.unwrap());
 
         {
-            let conn = db.conn.lock().unwrap();
+            let conn = db.connect().await.unwrap();
             let now = Utc::now().to_rfc3339();
             conn.execute(
                 "INSERT INTO vocabularies (word, meaning_vi, definition_en, ipa, part_of_speech, level, examples_json, next_review_at, created_at, updated_at)
                  VALUES ('Breakfast', 'bữa sáng', 'morning meal', '/ˈbrek.fəst/', 'noun', 'A1', '[]', ?1, ?1, ?1)",
-                [&now],
+                libsql::params![now],
             )
+            .await
             .unwrap();
         }
 
-        assert!(is_word_saved(&db, "breakfast").unwrap());
+        assert!(is_word_saved(&db, "breakfast").await.unwrap());
     }
 }

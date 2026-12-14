@@ -7,8 +7,8 @@ use chrono::{Duration, Utc};
 /// Khoảng giãn cách (ngày) theo `mastery_level` 0..=5.
 const REVIEW_INTERVAL_DAYS: [i64; 6] = [1, 1, 3, 7, 14, 30];
 
-pub fn get_due_reviews(db: &Database, limit: usize) -> AppResult<Vec<ReviewItemDto>> {
-    let items = vocabulary_repo::list_due_reviews(db, limit.clamp(1, 50))?;
+pub async fn get_due_reviews(db: &Database, limit: usize) -> AppResult<Vec<ReviewItemDto>> {
+    let items = vocabulary_repo::list_due_reviews(db, limit.clamp(1, 50)).await?;
     Ok(items
         .into_iter()
         .map(|vocabulary| ReviewItemDto { vocabulary })
@@ -16,12 +16,12 @@ pub fn get_due_reviews(db: &Database, limit: usize) -> AppResult<Vec<ReviewItemD
 }
 
 /// Tính toán lịch ôn tập tiếp theo dựa trên kết quả trả lời (thuật toán lặp lại ngắt quãng xác định).
-pub fn submit_review_answer(
+pub async fn submit_review_answer(
     db: &Database,
     vocabulary_id: i64,
     is_correct: bool,
 ) -> AppResult<VocabularyDto> {
-    let vocab = vocabulary_repo::get_vocabulary_by_id(db, vocabulary_id)?;
+    let vocab = vocabulary_repo::get_vocabulary_by_id(db, vocabulary_id).await?;
     let now = Utc::now();
 
     let (mastery_level, correct_count, wrong_count, consecutive_correct, new_status, next_review_at) =
@@ -74,6 +74,7 @@ pub fn submit_review_answer(
         consecutive_correct,
         &next_review_at,
     )
+    .await
 }
 
 #[cfg(test)]
@@ -83,7 +84,7 @@ mod tests {
     use crate::services::vocabulary_service::save_vocabulary;
     use chrono::DateTime;
 
-    fn add_word(db: &Database, word: &str) -> VocabularyDto {
+    async fn add_word(db: &Database, word: &str) -> VocabularyDto {
         save_vocabulary(
             db,
             &SaveVocabularyInput {
@@ -104,27 +105,28 @@ mod tests {
                 topic_id: None,
             },
         )
+        .await
         .unwrap()
     }
 
-    #[test]
-    fn test_spaced_repetition_intervals_and_status_progression() {
-        let db = Database::open_in_memory().unwrap();
-        let w = add_word(&db, "apple");
+    #[tokio::test]
+    async fn test_spaced_repetition_intervals_and_status_progression() {
+        let db = Database::open_in_memory().await.unwrap();
+        let w = add_word(&db, "apple").await;
 
-        let r1 = submit_review_answer(&db, w.id, true).unwrap();
+        let r1 = submit_review_answer(&db, w.id, true).await.unwrap();
         assert_eq!(r1.mastery_level, 1);
         assert_eq!(r1.status, "learning");
 
-        let r2 = submit_review_answer(&db, w.id, true).unwrap();
+        let r2 = submit_review_answer(&db, w.id, true).await.unwrap();
         assert_eq!(r2.mastery_level, 2);
         assert_eq!(r2.status, "learning");
 
-        let r3 = submit_review_answer(&db, w.id, true).unwrap();
+        let r3 = submit_review_answer(&db, w.id, true).await.unwrap();
         assert_eq!(r3.mastery_level, 3);
         assert_eq!(r3.status, "mastered");
 
-        let wrong = submit_review_answer(&db, w.id, false).unwrap();
+        let wrong = submit_review_answer(&db, w.id, false).await.unwrap();
         assert_eq!(wrong.mastery_level, 2);
         assert_eq!(wrong.wrong_count, 1);
         assert_eq!(wrong.consecutive_correct, 0);
@@ -135,29 +137,31 @@ mod tests {
         assert!(due_wrong < due_r3);
     }
 
-    #[test]
-    fn test_due_reviews_prioritizes_higher_wrong_count() {
-        let db = Database::open_in_memory().unwrap();
-        let w_ok = add_word(&db, "chair");
-        let w_hard = add_word(&db, "table");
+    #[tokio::test]
+    async fn test_due_reviews_prioritizes_higher_wrong_count() {
+        let db = Database::open_in_memory().await.unwrap();
+        let w_ok = add_word(&db, "chair").await;
+        let w_hard = add_word(&db, "table").await;
 
         // Đánh dấu w_hard có wrong_count = 2 và vẫn đến hạn.
         {
-            let conn = db.conn.lock().unwrap();
+            let conn = db.connect().await.unwrap();
             let past = (Utc::now() - Duration::hours(1)).to_rfc3339();
             conn.execute(
                 "UPDATE vocabularies SET wrong_count = 2, next_review_at = ?1 WHERE id = ?2",
-                rusqlite::params![past, w_hard.id],
+                libsql::params![past.clone(), w_hard.id],
             )
+            .await
             .unwrap();
             conn.execute(
                 "UPDATE vocabularies SET wrong_count = 0, next_review_at = ?1 WHERE id = ?2",
-                rusqlite::params![past, w_ok.id],
+                libsql::params![past, w_ok.id],
             )
+            .await
             .unwrap();
         }
 
-        let queue = get_due_reviews(&db, 10).unwrap();
+        let queue = get_due_reviews(&db, 10).await.unwrap();
         assert_eq!(queue.len(), 2);
         assert_eq!(queue[0].vocabulary.id, w_hard.id);
     }
