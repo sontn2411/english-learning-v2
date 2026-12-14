@@ -164,6 +164,31 @@ description: "Danh sách tác vụ triển khai chi tiết cho ứng dụng desk
 
 ---
 
+## Phase 9: Tra Cứu & Lưu Nhiều Từ Cùng Lúc Bằng AI (`FR-016`, `FR-017`)
+
+**Goal**: Cho phép người học chuyển sang chế độ **Tra nhiều từ** ngay trên màn hình Từ điển (nhập danh sách tối đa 30 từ hoặc nạp file `.txt`), lọc trùng & bỏ qua từ đã có sẵn, gọi AI theo nhóm `8–10` từ kèm gợi ý chủ đề, và bấm **Lưu toàn bộ** các từ hợp lệ chỉ trong một thao tác.
+
+**Independent Test**: Mở Từ điển → **Tra nhiều từ**, dán danh sách gồm từ mới, từ trùng và từ đã có sẵn; xác nhận từ đã có gắn nhãn `"Đã có"`, từ mới hiển thị kèm chủ đề gợi ý có thể đổi lại, và bấm **Lưu toàn bộ** lưu thành công vào Kho từ vựng.
+
+### Models & Tests cho Phase 9
+
+- [X] T043 [P] [US1] Thêm DTO `BatchLookupItemDto`, `BatchLookupResultDto` và `BatchSaveResultDto` (theo `contracts/tauri-ipc-v1.md`) trong `src-tauri/src/models/vocabulary.rs`
+- [X] T044 [P] [US1] Viết Unit Test `cargo test` cho chuẩn hóa, khử trùng, giới hạn 30 từ và tách từ đã có sẵn (`vocabularies.word` theo `data-model.md`) trong `src-tauri/src/services/dictionary_service.rs`
+
+### Backend Rust cho Phase 9
+
+- [X] T045 [US1] Cài đặt hàm gọi AI tra cứu theo nhóm `8–10` từ kèm danh sách `topics.name` (`data-model.md`) để sinh `DictionaryEntryDto` và chủ đề gợi ý cho từng từ trong `src-tauri/src/services/ai_service.rs`
+- [X] T046 [US1] Cài đặt `lookup_words_batch` (khử trùng, bỏ qua gọi AI cho từ đã tồn tại trong `vocabularies.word`, chia lô `8–10` từ, giữ kết quả thành công khi có lỗi cục bộ) trong `src-tauri/src/services/dictionary_service.rs` và đăng ký Tauri command `lookup_words_batch` trong `src-tauri/src/commands/dictionary.rs` và `src-tauri/src/lib.rs`
+- [X] T047 [US2] Cài đặt `save_vocabularies_batch` (lưu đồng loạt với `vocabularies.topic_id`, `vocabularies.status`, chống trùng `vocabularies.word`, cộng dồn `learning_history.activity_date` theo `data-model.md`) trong `src-tauri/src/services/vocabulary_service.rs` và đăng ký Tauri command `save_vocabularies_batch` trong `src-tauri/src/commands/vocabulary.rs` và `src-tauri/src/lib.rs`
+
+### Frontend UI & Kiểm Chứng cho Phase 9
+
+- [X] T048 [US1] Mở rộng màn hình Từ điển với nút chuyển `Tra đơn` / `Tra nhiều từ`, ô nhập danh sách + nạp file `.txt`, hiển thị kết quả từng từ (`"Đã có"`, `"Lỗi"`, chủ đề gợi ý dùng `FantasySelect`) và nút **Lưu toàn bộ** trong `src/pages/dictionary.ts` và `src/styles/dictionary.css`
+- [ ] T049 [P] Chạy `npm run build` và `cargo test` kiểm tra biên dịch và toàn bộ unit test sau Phase 9
+- [ ] T050 Kiểm chứng đầu-cuối kịch bản số 5 trong `specs/001-vocab-learning-mvp/quickstart.md`
+
+---
+
 ## Dependencies & Execution Order
 
 ### Phase Dependencies
@@ -176,6 +201,7 @@ Phase 1 (Setup)
            │               └──► Phase 6: US4 - Ôn tập theo lịch (P4)
            │                       └──► Phase 7: US5 - Dashboard (P5)
            └──────────────────────────────────────────────────► Phase 8: Polish
+                                                               └──► Phase 9: Tra & Lưu nhiều từ (`FR-016`, `FR-017`)
 ```
 
 ### Parallel Opportunities

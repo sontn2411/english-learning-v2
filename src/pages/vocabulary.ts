@@ -50,9 +50,15 @@ function speakWord(word: string): void {
   window.speechSynthesis.speak(utter);
 }
 
+const PAGE_SIZE = 25;
+
 export function mountVocabularyPage(root: HTMLElement): void {
   let topics: TopicDto[] = [];
+  let topicsLoaded = false;
   let items: VocabularyDto[] = [];
+  let hasMore = false;
+  let isLoadingMore = false;
+  let savedListScrollTop = 0;
   let selectedId: number | null = null;
   let query = "";
   let topicFilter = "";
@@ -61,21 +67,36 @@ export function mountVocabularyPage(root: HTMLElement): void {
   let feedback = "";
   let isEditing = false;
 
-  const loadData = async (loadingMsg: string) => {
+  const buildFilter = (offset: number) => ({
+    query: query.trim() || null,
+    topicId: topicFilter ? Number(topicFilter) : null,
+    status: statusFilter || null,
+    level: levelFilter || null,
+    limit: PAGE_SIZE + 1,
+    offset,
+  });
+
+  const loadData = async (loadingMsg: string, refreshTopics = false) => {
+    savedListScrollTop = 0;
     await withGlobalLoading(async () => {
-      const [topicRows, vocabRows] = await Promise.all([
-        callCommand<TopicDto[]>("list_topics"),
-        callCommand<VocabularyDto[]>("list_vocabularies", {
-          filter: {
-            query: query.trim() || null,
-            topicId: topicFilter ? Number(topicFilter) : null,
-            status: statusFilter || null,
-            level: levelFilter || null,
-          },
-        }),
-      ]);
-      topics = topicRows;
-      items = vocabRows;
+      const vocabPromise = callCommand<VocabularyDto[]>("list_vocabularies", {
+        filter: buildFilter(0),
+      });
+      if (!topicsLoaded || refreshTopics) {
+        const [topicRows, vocabRows] = await Promise.all([
+          callCommand<TopicDto[]>("list_topics"),
+          vocabPromise,
+        ]);
+        topics = topicRows;
+        topicsLoaded = true;
+        hasMore = vocabRows.length > PAGE_SIZE;
+        items = hasMore ? vocabRows.slice(0, PAGE_SIZE) : vocabRows;
+      } else {
+        const vocabRows = await vocabPromise;
+        hasMore = vocabRows.length > PAGE_SIZE;
+        items = hasMore ? vocabRows.slice(0, PAGE_SIZE) : vocabRows;
+      }
+
       if (items.length > 0 && !items.some((v) => v.id === selectedId)) {
         selectedId = items[0].id;
       } else if (items.length === 0) {
@@ -83,6 +104,27 @@ export function mountVocabularyPage(root: HTMLElement): void {
       }
       if (root.isConnected) render();
     }, loadingMsg);
+  };
+
+  const loadMore = async () => {
+    if (!hasMore || isLoadingMore) return;
+    const listEl = root.querySelector<HTMLElement>(".vocab-items");
+    savedListScrollTop = listEl?.scrollTop ?? 0;
+    isLoadingMore = true;
+    const moreStatusEl = document.getElementById("vocab-load-more-status");
+    if (moreStatusEl) moreStatusEl.textContent = "Đang tải thêm...";
+
+    try {
+      const nextRows = await callCommand<VocabularyDto[]>("list_vocabularies", {
+        filter: buildFilter(items.length),
+      });
+      hasMore = nextRows.length > PAGE_SIZE;
+      const sliced = hasMore ? nextRows.slice(0, PAGE_SIZE) : nextRows;
+      items = [...items, ...sliced];
+    } finally {
+      isLoadingMore = false;
+    }
+    if (root.isConnected) render();
   };
 
   const render = () => {
@@ -114,6 +156,15 @@ export function mountVocabularyPage(root: HTMLElement): void {
               `;
             })
             .join("")}
+          ${
+            hasMore
+              ? `<div class="vocab-load-more-wrap">
+                  <button type="button" id="btn-vocab-load-more" class="vocab-mini-btn">
+                    <span id="vocab-load-more-status">${isLoadingMore ? "Đang tải thêm..." : "Tải thêm từ"}</span>
+                  </button>
+                </div>`
+              : ""
+          }
         `;
 
     const detailHtml = !selected
@@ -313,12 +364,30 @@ export function mountVocabularyPage(root: HTMLElement): void {
       void withGlobalLoading(async () => {
         await callCommand("create_topic", { name });
         feedback = `Đã tạo chủ đề "${name}".`;
-        await loadData("Đang cập nhật chủ đề...");
+        await loadData("Đang cập nhật chủ đề...", true);
       }, "Đang tạo chủ đề...");
+    });
+
+    const listEl = root.querySelector<HTMLElement>(".vocab-items");
+    if (listEl) {
+      if (savedListScrollTop > 0) {
+        listEl.scrollTop = savedListScrollTop;
+      }
+      listEl.addEventListener("scroll", () => {
+        savedListScrollTop = listEl.scrollTop;
+        if (listEl.scrollTop + listEl.clientHeight >= listEl.scrollHeight - 60) {
+          void loadMore();
+        }
+      });
+    }
+
+    document.getElementById("btn-vocab-load-more")?.addEventListener("click", () => {
+      void loadMore();
     });
 
     document.querySelectorAll<HTMLButtonElement>(".vocab-item[data-id]").forEach((btn) => {
       btn.addEventListener("click", () => {
+        savedListScrollTop = listEl?.scrollTop ?? 0;
         selectedId = Number(btn.dataset.id);
         feedback = "";
         isEditing = false;
@@ -359,7 +428,7 @@ export function mountVocabularyPage(root: HTMLElement): void {
         });
         feedback = "Đã cập nhật từ vựng.";
         isEditing = false;
-        await loadData("Đang tải lại danh sách...");
+        await loadData("Đang tải lại danh sách...", true);
       }, "Đang lưu thay đổi...");
     });
 
@@ -369,7 +438,7 @@ export function mountVocabularyPage(root: HTMLElement): void {
         await callCommand("delete_vocabulary", { id: selected.id });
         feedback = `Đã xóa "${selected.word}".`;
         selectedId = null;
-        await loadData("Đang tải lại danh sách...");
+        await loadData("Đang tải lại danh sách...", true);
       }, "Đang xóa từ vựng...");
     });
   };

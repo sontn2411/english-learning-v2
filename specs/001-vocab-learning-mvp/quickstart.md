@@ -32,3 +32,6 @@
    - Xem **Lịch sử luyện tập**: phân biệt rõ nhãn `Hệ thống` và `AI`.
 4. **Ôn tập theo lịch & Dashboard (`FR-012`–`FR-015`, `SC-006`, `SC-007`)**:
    - Thực hiện lượt ôn tập trả lời sai 1 từ và đúng 1 từ; kiểm tra từ trả lời sai được ưu tiên xuất hiện trước và các chỉ số trên **Dashboard** khớp chính xác.
+5. **Tra cứu & Lưu nhiều từ cùng lúc (`FR-016`, `FR-017`)**:
+   - Mở màn hình **Từ điển**, chuyển sang chế độ **Tra nhiều từ**, dán danh sách (hoặc nạp file `.txt`) gồm từ mới, từ trùng lặp và 1 từ đã có sẵn trong kho.
+   - Xác nhận từ đã có gắn nhãn `"Đã có"` (không gọi AI), các từ mới hiển thị đủ thông tin kèm chủ đề gợi ý từ AI; chỉnh lại 1 chủ đề rồi bấm **Lưu toàn bộ** và kiểm tra các từ mới xuất hiện trong **Từ vựng của tôi**.

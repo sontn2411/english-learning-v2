@@ -255,6 +255,7 @@ pub async fn create_practice_quiz(
         topic_id: req.topic_id,
         status: req.status.clone(),
         level: req.level.clone(),
+        ..Default::default()
     };
     let mut filtered = vocabulary_repo::list_vocabularies(db, &filter).await?;
     if filtered.len() < MIN_WORDS_FOR_PRACTICE {

@@ -178,10 +178,19 @@ pub async fn list_vocabularies(
         .filter(|s| !s.is_empty() && *s != "all")
     {
         sql.push_str(&format!(" AND v.level = ?{}", param_idx));
+        param_idx += 1;
         bind_values.push(Value::Text(level.to_uppercase()));
     }
 
     sql.push_str(" ORDER BY v.created_at DESC, v.id DESC");
+
+    if let Some(limit) = filter.limit {
+        let safe_limit = limit.clamp(1, 200) as i64;
+        let safe_offset = filter.offset.unwrap_or(0) as i64;
+        sql.push_str(&format!(" LIMIT ?{} OFFSET ?{}", param_idx, param_idx + 1));
+        bind_values.push(Value::Integer(safe_limit));
+        bind_values.push(Value::Integer(safe_offset));
+    }
 
     let mut rows = conn.query(&sql, params_from_iter(bind_values)).await?;
     let mut list = Vec::new();

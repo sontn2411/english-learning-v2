@@ -236,6 +236,68 @@ pub struct RawAiDictionaryPayload {
     pub collocations: Option<Vec<String>>,
 }
 
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RawAiBatchDictionaryItem {
+    #[serde(flatten)]
+    pub entry: RawAiDictionaryPayload,
+    #[serde(default)]
+    pub suggested_topic: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct RawAiBatchDictionaryPayload {
+    #[serde(default)]
+    pub items: Vec<RawAiBatchDictionaryItem>,
+}
+
+pub async fn request_ai_batch_dictionary(
+    cfg: &AiConfig,
+    words: &[String],
+    topic_names: &[String],
+) -> AppResult<Vec<RawAiBatchDictionaryItem>> {
+    let topics_line = if topic_names.is_empty() {
+        "Không có chủ đề sẵn".to_string()
+    } else {
+        topic_names.join(", ")
+    };
+
+    let system_prompt = format!(
+        r#"Bạn là trợ lý từ điển tiếng Anh dành cho người Việt Nam mới bắt đầu (trình độ CEFR A1-A2).
+Hãy tra cứu TẤT CẢ các từ được yêu cầu và trả về DUY NHẤT một đối tượng JSON hợp lệ (không thêm markdown) theo mẫu:
+{{
+  "items": [
+    {{
+      "word": "từ tiếng Anh đúng như danh sách",
+      "meaningVi": "nghĩa tiếng Việt ngắn gọn, dễ hiểu",
+      "definitionEn": "định nghĩa tiếng Anh đơn giản ở mức A1-A2",
+      "ipa": "/phiên âm IPA/",
+      "partOfSpeech": "loại từ (noun, verb, adjective, ...)",
+      "level": "A1 | A2 | B1 | B2 | C1 | C2",
+      "examples": [
+        {{ "en": "câu ví dụ tiếng Anh đơn giản", "vi": "bản dịch tiếng Việt tự nhiên" }}
+      ],
+      "synonyms": ["từ đồng nghĩa (nếu có)"],
+      "antonyms": ["từ trái nghĩa (nếu có)"],
+      "collocations": ["cụm từ thường đi cùng (nếu có)"],
+      "suggestedTopic": "ưu tiên chọn đúng 1 tên trong danh sách chủ đề sau: [{}]; nếu không có chủ đề nào phù hợp, hãy đề xuất 1 tên chủ đề mới bằng tiếng Việt ngắn gọn (1-3 từ)"
+    }}
+  ]
+}}"#,
+        topics_line
+    );
+
+    let user_prompt = format!(
+        "Tra cứu đầy đủ từng từ trong danh sách sau (giữ đúng từng từ): {}",
+        words.join(", ")
+    );
+
+    let payload: RawAiBatchDictionaryPayload =
+        request_ai_json(cfg, &system_prompt, &user_prompt).await?;
+    Ok(payload.items)
+}
+
 /// Kiểm tra chặt chẽ cấu trúc dữ liệu từ điển do AI trả về (Nguyên tắc III).
 pub fn validate_dictionary_entry(
     raw: RawAiDictionaryPayload,

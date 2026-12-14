@@ -25,13 +25,14 @@ interface MenuItem {
   id: PageId;
   label: string;
   icon: string;
+  disabled?: boolean;
 }
 
 const ISLAND_MENU_ITEMS: MenuItem[] = [
   { id: "dictionary", label: "Từ điển", icon: "/assets/dictionary.webp" },
   { id: "vocabulary", label: "Từ vựng của tôi", icon: "/assets/vocabulary.webp" },
   { id: "practice", label: "Luyện tập", icon: "/assets/practice.webp" },
-  { id: "review", label: "Ôn tập", icon: "/assets/review.webp" },
+  { id: "review", label: "Ôn tập", icon: "/assets/review.webp", disabled: true },
   { id: "dashboard", label: "Thống kê", icon: "/assets/dashboard.webp" },
 ];
 
@@ -71,7 +72,7 @@ function renderLayout(): void {
         <nav class="island-menu-row">
           ${ISLAND_MENU_ITEMS.map(
             (item) => `
-              <button type="button" class="island-menu-item" data-page="${item.id}" aria-label="${item.label}">
+              <button type="button" class="island-menu-item${item.disabled ? " is-disabled" : ""}" data-page="${item.id}" aria-label="${item.label}"${item.disabled ? ' disabled aria-disabled="true" title="Đang phát triển"' : ""}>
                 <img src="/assets/arrow-active-menu.webp" alt="" class="island-active-arrow" />
                 <img src="${item.icon}" alt="${item.label}" class="island-icon" />
                 <span class="island-label-banner">${item.label}</span>
@@ -86,7 +87,7 @@ function renderLayout(): void {
       <div id="global-loading" class="global-loading" role="status" aria-live="polite" aria-hidden="true">
         <div class="global-loading-card">
           <div class="global-loading-spinner">
-            <img src="/assets/logo.png" alt="" class="global-loading-logo" />
+            <img src="/assets/logo-favicon.png" alt="" class="global-loading-logo" />
           </div>
           <p id="global-loading-text" class="global-loading-text">Đang tải dữ liệu...</p>
         </div>
@@ -127,6 +128,7 @@ function renderLayout(): void {
 
   document.querySelectorAll<HTMLButtonElement>(".island-menu-item[data-page]").forEach((btn) => {
     btn.addEventListener("click", () => {
+      if (btn.disabled || btn.classList.contains("is-disabled")) return;
       const page = btn.dataset.page as PageId | undefined;
       if (!page) return;
       setMenuOpen(false);
@@ -144,6 +146,9 @@ function renderLayout(): void {
 }
 
 function navigateTo(pageId: PageId): void {
+  if (ISLAND_MENU_ITEMS.some((m) => m.id === pageId && m.disabled)) {
+    return;
+  }
   activePage = pageId;
   document.querySelectorAll<HTMLButtonElement>(".island-menu-item[data-page]").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.page === pageId);

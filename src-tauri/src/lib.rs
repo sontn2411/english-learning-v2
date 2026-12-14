@@ -42,10 +42,12 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::dashboard::get_dashboard_summary,
             commands::dictionary::lookup_word,
+            commands::dictionary::lookup_words_batch,
             commands::vocabulary::list_topics,
             commands::vocabulary::create_topic,
             commands::vocabulary::list_vocabularies,
             commands::vocabulary::save_vocabulary,
+            commands::vocabulary::save_vocabularies_batch,
             commands::vocabulary::update_vocabulary,
             commands::vocabulary::delete_vocabulary,
             commands::practice::create_practice_quiz,

@@ -21,6 +21,16 @@ Tất cả các command bên dưới được khai báo bằng `#[tauri::command
 - **Output (`DictionaryEntryDto`)**:
   - `word`, `meaningVi`, `definitionEn`, `ipa`, `partOfSpeech`, `level` (`A1`–`C2`), `examples` (`{ en, vi }[]`), `synonyms` (`string[]`), `antonyms` (`string[]`), `collocations` (`string[]`), `alreadySaved` (`boolean`).
 
+### `lookup_words_batch`
+- **Input**: `{ words: string[] }` *(tối đa 30 từ sau khi chuẩn hóa và khử trùng)*.
+- **Hành vi**:
+  - Kiểm tra giới hạn tối đa `30` từ (vượt ngưỡng trả `INVALID_INPUT`).
+  - Đối chiếu bảng `vocabularies`: các từ đã có đánh dấu `status = "already_saved"` và **không** gọi AI.
+  - Chia các từ mới thành từng nhóm `8–10` từ, truyền kèm danh sách `topics` hiện có vào `ai_service` để lấy `DictionaryEntryDto` + `suggestedTopicName` / `suggestedTopicId`.
+  - Kiểm tra hợp lệ từng từ; từ nào lỗi gắn `status = "error"` + `errorVi` mà không làm hỏng các từ khác.
+- **Output (`BatchLookupResultDto`)**:
+  - `items`: mảng `{ word, status: "ok" | "already_saved" | "error", entry?: DictionaryEntryDto, suggestedTopicId?: number | null, suggestedTopicName?: string | null, errorVi?: string | null }`.
+
 ---
 
 ## 2. Quản Lý Từ Vựng & Chủ Đề (`commands::vocabulary`)
@@ -40,6 +50,11 @@ Tất cả các command bên dưới được khai báo bằng `#[tauri::command
 - **Input**: Dữ liệu từ vựng đã validate + `topicId?: number`, `notes?: string`.
 - **Hành vi**: Chặn trùng lặp theo `word` (không phân biệt hoa/thường, trả lỗi `DUPLICATE_WORD`), lưu với `status = 'new'`, cập nhật `learning_history.words_added`.
 - **Output**: `VocabularyDto`.
+
+### `save_vocabularies_batch`
+- **Input**: `{ items: SaveVocabularyInput[] }` *(mỗi phần tử gồm dữ liệu từ đã validate và `topicId?: number | null` do AI gợi ý hoặc người dùng chỉnh lại)*.
+- **Hành vi**: Lưu đồng loạt các từ mới hợp lệ với `status = 'new'`, tự bỏ qua nếu phát hiện trùng `word` trong DB, và cộng dồn số từ lưu thành công vào `learning_history.words_added`.
+- **Output (`BatchSaveResultDto`)**: `{ savedCount: number, skippedCount: number, savedWords: VocabularyDto[], errors: { word: string, messageVi: string }[] }`.
 
 ### `update_vocabulary`
 - **Input**: `{ id: number, topicId?: number | null, notes?: string, status?: 'new' | 'learning' | 'mastered' }`

@@ -1,6 +1,7 @@
 use crate::error::AppResult;
 use crate::models::vocabulary::{
-    SaveVocabularyInput, TopicDto, UpdateVocabularyInput, VocabularyDto, VocabularyFilter,
+    BatchSaveResultDto, SaveBatchVocabularyItem, SaveVocabularyInput, TopicDto,
+    UpdateVocabularyInput, VocabularyDto, VocabularyFilter,
 };
 use crate::repositories::db::Database;
 use crate::services::vocabulary_service;
@@ -30,6 +31,14 @@ pub async fn save_vocabulary(
     input: SaveVocabularyInput,
 ) -> AppResult<VocabularyDto> {
     vocabulary_service::save_vocabulary(&db, &input).await
+}
+
+#[tauri::command]
+pub async fn save_vocabularies_batch(
+    db: State<'_, Database>,
+    items: Vec<SaveBatchVocabularyItem>,
+) -> AppResult<BatchSaveResultDto> {
+    vocabulary_service::save_vocabularies_batch(&db, &items).await
 }
 
 #[tauri::command]

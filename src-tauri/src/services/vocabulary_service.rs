@@ -62,6 +62,62 @@ pub async fn save_vocabulary(db: &Database, input: &SaveVocabularyInput) -> AppR
     vocabulary_repo::insert_vocabulary(db, input, &normalized_word).await
 }
 
+pub async fn save_vocabularies_batch(
+    db: &Database,
+    items: &[crate::models::vocabulary::SaveBatchVocabularyItem],
+) -> AppResult<crate::models::vocabulary::BatchSaveResultDto> {
+    if items.is_empty() {
+        return Err(AppError::InvalidInput(
+            "Không có từ vựng nào để lưu.".to_string(),
+        ));
+    }
+
+    let mut topic_map: std::collections::HashMap<String, i64> = list_topics(db)
+        .await?
+        .into_iter()
+        .map(|t| (t.name.trim().to_lowercase(), t.id))
+        .collect();
+
+    let mut saved_words = Vec::new();
+    let mut skipped_count = 0usize;
+    let mut errors = Vec::new();
+
+    for batch_item in items {
+        let mut input = batch_item.input.clone();
+
+        if input.topic_id.is_none() {
+            if let Some(raw_topic) = batch_item.new_topic_name.as_deref() {
+                let cleaned = raw_topic.split_whitespace().collect::<Vec<_>>().join(" ");
+                if !cleaned.is_empty() {
+                    let key = cleaned.to_lowercase();
+                    if let Some(&existing_id) = topic_map.get(&key) {
+                        input.topic_id = Some(existing_id);
+                    } else if let Ok(created) = create_topic(db, &cleaned).await {
+                        topic_map.insert(key, created.id);
+                        input.topic_id = Some(created.id);
+                    }
+                }
+            }
+        }
+
+        match save_vocabulary(db, &input).await {
+            Ok(saved) => saved_words.push(saved),
+            Err(AppError::DuplicateWord(_)) => skipped_count += 1,
+            Err(err) => errors.push(crate::models::vocabulary::BatchSaveErrorDto {
+                word: input.word.clone(),
+                message_vi: err.to_string(),
+            }),
+        }
+    }
+
+    Ok(crate::models::vocabulary::BatchSaveResultDto {
+        saved_count: saved_words.len(),
+        skipped_count,
+        saved_words,
+        errors,
+    })
+}
+
 pub async fn update_vocabulary(
     db: &Database,
     input: &UpdateVocabularyInput,
@@ -164,6 +220,7 @@ mod tests {
                 topic_id: Some(topic.id),
                 status: Some("learning".to_string()),
                 level: Some("A1".to_string()),
+                ..Default::default()
             },
         )
         .await

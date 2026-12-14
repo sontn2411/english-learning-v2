@@ -16,6 +16,14 @@
 - **Xử lý dạng Điền từ vào chỗ trống ở chế độ Hệ thống**: Hệ thống tự đục lỗ từ khóa trong câu ví dụ sẵn có của từ vựng; nếu từ nào chưa có câu ví dụ phù hợp thì tự động chuyển câu đó sang dạng **Trắc nghiệm chọn nghĩa**.
 - **Xử lý khi tab AI lỗi hoặc chưa cấu hình khóa truy cập**: Hiển thị **thông báo lỗi** tiếng Việt rõ ràng và giữ nguyên ở màn hình Tạo bài luyện tập (không âm thầm chuyển sang tạo ngẫu nhiên).
 
+### Phiên 2026-12-14 (Tra cứu & lưu nhiều từ cùng lúc bằng AI)
+- Q: Khi người dùng nhập danh sách nhiều từ, hệ thống gọi AI theo cách nào? → A: Không giới hạn số lượng đầu vào; hệ thống tự động tách thành từng nhóm nhỏ (8–10 từ/request AI) để xử lý lần lượt, đối chiếu danh sách và gọi bù nếu thiếu.
+- Q: Chức năng đặt ở đâu và nhận đầu vào định dạng nào? → A: Tích hợp trong màn hình Từ điển qua nút chuyển chế độ (`Tra đơn` / `Tra nhiều từ`), nhận văn bản ngăn cách bởi xuống dòng hoặc dấu phẩy kèm tùy chọn nạp file `.txt`.
+- Q: Xử lý từ trùng trong danh sách hoặc đã có sẵn trong kho thế nào? → A: Lọc trùng đầu vào, kiểm tra trước trong cơ sở dữ liệu và bỏ qua gọi AI cho từ đã có sẵn (gắn nhãn `"Đã có"`; nút **Lưu toàn bộ** chỉ lưu các từ mới).
+- Q: Xử lý khi một vài từ lỗi hoặc không hợp lệ trong danh sách? → A: Vẫn cho phép bấm **Lưu toàn bộ** các từ tra cứu thành công; các từ lỗi được gắn nhãn rõ ràng để bỏ qua hoặc tra lại riêng.
+- Q: Gán chủ đề khi bấm **Lưu toàn bộ** như thế nào? → A: AI tự động phân loại và gợi ý chủ đề phù hợp cho từng từ (ưu tiên chọn chủ đề sẵn có trong kho; nếu không khớp chủ đề nào, AI được phép đề xuất tên chủ đề mới bằng tiếng Việt ngắn gọn 1–3 từ), người học có thể chỉnh lại trước khi bấm **Lưu toàn bộ**.
+- Q: Thời điểm nào chủ đề mới do AI đề xuất được tạo vào cơ sở dữ liệu? → A: Chỉ hiển thị nhãn gợi ý ở bước tra cứu và **chỉ thực sự tạo chủ đề mới vào database khi người dùng bấm Lưu / Lưu toàn bộ** (kèm kiểm tra chống trùng không phân biệt hoa/thường).
+
 ## Kịch Bản Người Dùng & Kiểm Thử *(bắt buộc)*
 
 ### Câu Chuyện Người Dùng 1 - Tra Cứu Từ Điển Tiếng Anh Bằng AI (Ưu tiên: P1)
@@ -31,6 +39,8 @@ Người học nhập một từ tiếng Anh muốn tìm hiểu vào thanh tra c
 1. **Giả sử** người học đang ở màn hình Từ điển, **Khi** nhập một từ tiếng Anh hợp lệ và gửi yêu cầu tra cứu, **Thì** hệ thống hiển thị đầy đủ nghĩa tiếng Việt, định nghĩa tiếng Anh đơn giản, phiên âm IPA, loại từ, trình độ CEFR, câu ví dụ kèm bản dịch, từ đồng nghĩa, từ trái nghĩa và cụm từ thường đi cùng.
 2. **Giả sử** người học nhập từ sai chính tả nhẹ hoặc có khoảng trắng thừa, **Khi** gửi yêu cầu tra cứu, **Thì** hệ thống chuẩn hóa từ khóa (hoặc gợi ý từ đúng) và thông báo rõ ràng bằng tiếng Việt nếu không tìm thấy từ hợp lệ.
 3. **Giả sử** dịch vụ tra cứu AI tạm thời gặp sự cố hoặc trả về dữ liệu thiếu trường bắt buộc, **Khi** hệ thống xử lý kết quả, **Thì** hệ thống từ chối hiển thị dữ liệu lỗi và thông báo thân thiện để người học thử lại.
+4. **Giả sử** người học chuyển sang chế độ **Tra nhiều từ** ở màn hình Từ điển và nhập/nạp file `.txt` danh sách tối đa 30 từ, **Khi** bấm tra cứu, **Thì** hệ thống lọc trùng, bỏ qua gọi AI cho từ đã có trong kho (gắn nhãn `"Đã có"`), chia nhóm 8–10 từ gọi AI để lấy đủ 9 nhóm thông tin kèm gợi ý chủ đề cho từng từ mới.
+5. **Giả sử** danh sách tra cứu nhiều từ đã xử lý xong (kể cả khi có một vài từ lỗi được gắn nhãn riêng), **Khi** người học kiểm tra/chỉnh sửa chủ đề gợi ý và bấm **Lưu toàn bộ**, **Thì** hệ thống lưu tất cả các từ mới hợp lệ vào kho cá nhân chỉ trong một thao tác.
 
 ---
 
@@ -117,6 +127,7 @@ Khi truy cập màn hình tổng quan (Dashboard), người học nhìn thấy n
 - **Chuyển tab trên màn hình Luyện tập**: Chuyển qua lại giữa tab Hệ thống và tab AI không làm tải lại toàn bộ màn hình và giữ nguyên trạng thái Lịch sử luyện tập bên cạnh.
 - **Kho từ vựng trống hoặc không có từ nào đến hạn ôn tập**: Hệ thống thông báo người học đã hoàn thành mục tiêu ôn tập hôm nay (hoặc hướng dẫn quay lại Từ điển nếu kho trống) và gợi ý luyện tập tự do hoặc học từ mới.
 - **Trùng lặp từ vựng khi lưu**: Ngăn lưu trùng từ giống nhau (không phân biệt chữ hoa/thường), cho phép xem hoặc cập nhật từ đã có.
+- **Tra cứu nhiều từ vượt giới hạn hoặc lỗi một phần**: Từ chối nếu vượt quá ngưỡng tối đa (~30 từ/lượt) với thông báo tiếng Việt rõ ràng; nếu một vài từ trong danh sách bị lỗi hoặc không hợp lệ, vẫn giữ kết quả các từ thành công để người học bấm **Lưu toàn bộ**.
 
 ## Yêu Cầu *(bắt buộc)*
 
@@ -126,6 +137,8 @@ Khi truy cập màn hình tổng quan (Dashboard), người học nhìn thấy n
 - **FR-001**: Hệ thống PHẢI cho phép người học tra cứu một từ tiếng Anh và hiển thị đầy đủ: nghĩa tiếng Việt, định nghĩa tiếng Anh đơn giản (phù hợp A1–A2), phiên âm IPA, loại từ, trình độ CEFR, câu ví dụ kèm bản dịch tiếng Việt, từ đồng nghĩa, từ trái nghĩa và các cụm từ thường đi cùng.
 - **FR-002**: Hệ thống PHẢI kiểm tra tính hợp lệ và cấu trúc của mọi dữ liệu do AI tạo ra trước khi hiển thị hoặc lưu trữ vào kho từ vựng.
 - **FR-003**: Toàn bộ giao tiếp với dịch vụ AI PHẢI được thực hiện an toàn ở tầng xử lý nền (backend) của ứng dụng desktop, tuyệt đối không để lộ khóa truy cập (`API Key`) ra lớp giao diện người dùng.
+- **FR-016**: Màn hình Từ điển PHẢI hỗ trợ chế độ **Tra nhiều từ** (nhập văn bản ngăn cách bởi xuống dòng/dấu phẩy hoặc nạp file `.txt`, không giới hạn cứng số lượng), tự lọc trùng, bỏ qua gọi AI cho từ đã có trong kho (gắn nhãn `"Đã có"`), và tự động tách nhóm 8–10 từ/lần gọi AI để lấy đủ thông tin kèm chủ đề gợi ý (ưu tiên chọn từ danh sách chủ đề hiện có; nếu không khớp, AI có thể đề xuất tên chủ đề mới bằng tiếng Việt ngắn gọn 1–3 từ).
+- **FR-017**: Sau khi tra cứu nhiều từ hoàn tất, giao diện PHẢI hiển thị kết quả từng từ (gồm cả nhãn lỗi riêng cho từ thất bại và nhãn chủ đề mới nếu có mà không hủy toàn bộ lượt tra), cho phép chỉnh lại chủ đề gợi ý và cung cấp nút **Lưu toàn bộ** để tự động tạo các chủ đề mới còn thiếu (chống trùng hoa/thường) rồi lưu đồng loạt các từ mới hợp lệ vào kho cá nhân.
 
 **Nhóm 2: Quản lý từ vựng cá nhân**
 - **FR-004**: Người học PHẢI có thể lưu từ vựng từ kết quả tra cứu (hoặc thêm thủ công) vào kho từ vựng cá nhân, đồng thời ngăn chặn lưu trùng lặp cùng một từ.

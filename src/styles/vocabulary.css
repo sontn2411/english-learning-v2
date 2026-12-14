@@ -239,7 +239,7 @@
 
 .vocab-table-head {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 62px 58px 86px;
+  grid-template-columns: minmax(0, 1fr) 96px 56px 86px;
   align-items: center;
   gap: 10px;
   padding: 4px 12px 6px;
@@ -258,7 +258,7 @@
   border-radius: 0;
   padding: 9px 12px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 62px 58px 86px;
+  grid-template-columns: minmax(0, 1fr) 96px 56px 86px;
   align-items: center;
   gap: 10px;
   cursor: pointer;
@@ -293,6 +293,10 @@
 }
 
 .vocab-pos-pill {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   background: linear-gradient(180deg, #f8f3ff 0%, #ede4ff 100%);
   border: 1px solid rgba(109, 40, 217, 0.28);
   color: #5b21b6;
@@ -412,6 +416,12 @@
   color: #15803d;
   font-size: 13px;
   font-weight: 700;
+}
+
+.vocab-load-more-wrap {
+  display: flex;
+  justify-content: center;
+  padding: 10px 0 4px;
 }
 
 @media (max-width: 1120px) {

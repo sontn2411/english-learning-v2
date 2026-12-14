@@ -210,10 +210,16 @@ body {
 .menu-overlay.is-open .island-menu-item:nth-child(4) { transition-delay: 0.19s, 0.19s, 0s; }
 .menu-overlay.is-open .island-menu-item:nth-child(5) { transition-delay: 0.24s, 0.24s, 0s; }
 
-.menu-overlay.is-open .island-menu-item:hover {
+.menu-overlay.is-open .island-menu-item:not(.is-disabled):hover {
   transition-delay: 0s, 0s, 0s;
   transform: translateY(-8px) scale(1.04);
   filter: drop-shadow(0 12px 24px rgba(255, 200, 90, 0.28));
+}
+
+.menu-overlay.is-open .island-menu-item.is-disabled {
+  opacity: 0.48;
+  filter: grayscale(0.7);
+  cursor: not-allowed;
 }
 
 .island-menu-item.active {

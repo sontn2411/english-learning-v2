@@ -66,6 +66,10 @@ pub struct VocabularyFilter {
     pub topic_id: Option<i64>,
     pub status: Option<String>,
     pub level: Option<String>,
+    #[serde(default)]
+    pub limit: Option<usize>,
+    #[serde(default)]
+    pub offset: Option<usize>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -103,5 +107,47 @@ pub struct UpdateVocabularyInput {
 #[serde(rename_all = "camelCase")]
 pub struct ReviewItemDto {
     pub vocabulary: VocabularyDto,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BatchLookupItemDto {
+    pub word: String,
+    pub status: String,
+    pub entry: Option<DictionaryEntryDto>,
+    pub suggested_topic_id: Option<i64>,
+    pub suggested_topic_name: Option<String>,
+    pub error_vi: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BatchLookupResultDto {
+    pub items: Vec<BatchLookupItemDto>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SaveBatchVocabularyItem {
+    #[serde(flatten)]
+    pub input: SaveVocabularyInput,
+    #[serde(default)]
+    pub new_topic_name: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BatchSaveErrorDto {
+    pub word: String,
+    pub message_vi: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BatchSaveResultDto {
+    pub saved_count: usize,
+    pub skipped_count: usize,
+    pub saved_words: Vec<VocabularyDto>,
+    pub errors: Vec<BatchSaveErrorDto>,
 }
 

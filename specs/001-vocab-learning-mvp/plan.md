@@ -86,8 +86,8 @@ src-tauri/
     │   └── dashboard_service.rs
     └── commands/                # Tauri #[tauri::command] handlers
         ├── mod.rs
-        ├── dictionary.rs
-        ├── vocabulary.rs
+        ├── dictionary.rs          # Tra đơn (lookup_word) & tra nhiều từ (lookup_words_batch)
+        ├── vocabulary.rs          # Quản lý từ, chủ đề & lưu hàng loạt (save_vocabularies_batch)
         ├── practice.rs
         ├── review.rs
         └── settings.rs

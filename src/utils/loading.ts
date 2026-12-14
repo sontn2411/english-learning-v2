@@ -1,5 +1,12 @@
 let activeLoadingCount = 0;
 
+export function updateGlobalLoadingText(message: string): void {
+  const textEl = document.getElementById("global-loading-text");
+  if (textEl) {
+    textEl.textContent = message;
+  }
+}
+
 export function showGlobalLoading(message = "Đang tải dữ liệu..."): void {
   activeLoadingCount += 1;
   const overlay = document.getElementById("global-loading");

@@ -46,3 +46,14 @@
   - Trả lời sai: tăng `wrong_count`, đặt `consecutive_correct = 0`, giảm `mastery_level` (tối thiểu 0), lên lịch ôn lại sớm (trong ngày hoặc ngày hôm sau), và giữ/chuyển trạng thái về `learning` nếu đang `new`.
   - Truy vấn danh sách đến hạn (`next_review_at <= now`) sắp xếp ưu tiên `wrong_count DESC`, tỷ lệ sai cao hơn lên trước (`SC-006`).
 - **Rationale**: Đơn giản, minh bạch, dễ kiểm thử đơn vị bằng `cargo test` (Nguyên tắc V).
+
+## 6. Tra Cứu & Lưu Nhiều Từ Cùng Lúc Bằng AI (`FR-016`, `FR-017`)
+
+- **Decision**:
+  - **Chuẩn hóa & lọc trước ở Backend**: Tách danh sách đầu vào (tối đa `30` từ/lượt), chuẩn hóa viết thường, khử trùng nội bộ và đối chiếu bảng `vocabularies` để tách riêng các từ đã tồn tại (`status = 'already_saved'`) mà **không** gọi AI cho chúng.
+  - **Chia nhóm gọi AI (`Chunking 8–10 từ/request`)**: Gửi từng nhóm 8–10 từ mới kèm danh sách tên `topics` hiện có trong database vào prompt của `ai_service.rs`. Mỗi từ trong JSON trả về phải qua `validate_dictionary_entry` và ánh xạ `suggestedTopic` sang `topic_id` khớp tên (không phân biệt hoa/thường).
+  - **Chống lỗi cục bộ & Lưu đồng loạt**: Nếu một từ thiếu trong phản hồi hoặc lỗi cấu trúc, đánh dấu riêng `status = 'error'` kèm thông báo tiếng Việt mà không hủy các từ hợp lệ khác. Lệnh `save_vocabularies_batch` ghi toàn bộ danh sách từ mới hợp lệ và cập nhật `learning_history.words_added`.
+- **Rationale**: Giữ kích thước JSON output an toàn (~2.500–3.500 tokens/nhóm), tránh `429 Rate Limit`, tiết kiệm token cho từ đã có và giữ trải nghiệm **Lưu toàn bộ** mượt mà.
+- **Alternatives considered**:
+  - *Gọi 1 request AI riêng cho từng từ*: Chậm và dễ chạm giới hạn tốc độ của Gemini API khi nhập 20–30 từ.
+  - *Gửi cả 30+ từ trong 1 prompt*: Nguy cơ vượt giới hạn output tokens dẫn đến cắt cụt JSON.
