@@ -5,6 +5,12 @@ import "@fontsource/be-vietnam-pro/500.css";
 import "@fontsource/be-vietnam-pro/600.css";
 import "@fontsource/be-vietnam-pro/700.css";
 import "@fontsource/noto-sans/400.css";
+import { mountDashboardPage } from "./pages/dashboard";
+import { mountDictionaryPage } from "./pages/dictionary";
+import { mountPracticePage } from "./pages/practice";
+import { mountReviewPage } from "./pages/review";
+import { mountSettingsPage } from "./pages/settings";
+import { mountVocabularyPage } from "./pages/vocabulary";
 import { setSafeText } from "./utils/sanitize";
 
 export type PageId =
@@ -76,6 +82,15 @@ function renderLayout(): void {
       </div>
 
       <main id="page-root" class="page-root"></main>
+
+      <div id="global-loading" class="global-loading" role="status" aria-live="polite" aria-hidden="true">
+        <div class="global-loading-card">
+          <div class="global-loading-spinner">
+            <img src="/assets/logo.png" alt="" class="global-loading-logo" />
+          </div>
+          <p id="global-loading-text" class="global-loading-text">Đang tải dữ liệu...</p>
+        </div>
+      </div>
     </div>
   `;
 
@@ -141,11 +156,32 @@ function navigateTo(pageId: PageId): void {
     pageId === "settings"
       ? "Cài đặt"
       : ISLAND_MENU_ITEMS.find((m) => m.id === activePage)?.label ?? "";
-
-  pageRoot.innerHTML = `
-    <section class="placeholder-card"></section>
-  `;
   setSafeText(document.getElementById("page-title"), label);
+
+  if (pageId === "dashboard") {
+    mountDashboardPage(pageRoot, navigateTo);
+    return;
+  }
+  if (pageId === "dictionary") {
+    mountDictionaryPage(pageRoot);
+    return;
+  }
+  if (pageId === "vocabulary") {
+    mountVocabularyPage(pageRoot);
+    return;
+  }
+  if (pageId === "practice") {
+    mountPracticePage(pageRoot);
+    return;
+  }
+  if (pageId === "review") {
+    mountReviewPage(pageRoot, navigateTo);
+    return;
+  }
+  if (pageId === "settings") {
+    mountSettingsPage(pageRoot);
+    return;
+  }
 }
 
 document.addEventListener("DOMContentLoaded", renderLayout);

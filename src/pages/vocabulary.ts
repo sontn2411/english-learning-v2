@@ -1,0 +1,379 @@
+import "../styles/vocabulary.css";
+import { callCommand } from "../api/tauriClient";
+import { enhanceSelects } from "../components/FantasySelect";
+import { withGlobalLoading } from "../utils/loading";
+import { escapeHtml } from "../utils/sanitize";
+
+interface ExamplePair {
+  en: string;
+  vi: string;
+}
+
+interface TopicDto {
+  id: number;
+  name: string;
+  isDefault: boolean;
+  wordCount: number;
+}
+
+interface VocabularyDto {
+  id: number;
+  word: string;
+  meaningVi: string;
+  definitionEn: string;
+  ipa: string;
+  partOfSpeech: string;
+  level: string;
+  examples: ExamplePair[];
+  synonyms: string[];
+  antonyms: string[];
+  collocations: string[];
+  notes: string;
+  topicId: number | null;
+  topicName: string | null;
+  status: string;
+  masteryLevel: number;
+}
+
+function statusLabel(status: string): { text: string; cls: string } {
+  if (status === "mastered") return { text: "Đã thuộc", cls: "status-mastered" };
+  if (status === "learning") return { text: "Đang học", cls: "status-learning" };
+  return { text: "Mới lưu", cls: "status-new" };
+}
+
+function speakWord(word: string): void {
+  if (!("speechSynthesis" in window)) return;
+  window.speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(word);
+  utter.lang = "en-US";
+  utter.rate = 0.92;
+  window.speechSynthesis.speak(utter);
+}
+
+export function mountVocabularyPage(root: HTMLElement): void {
+  let topics: TopicDto[] = [];
+  let items: VocabularyDto[] = [];
+  let selectedId: number | null = null;
+  let query = "";
+  let topicFilter = "";
+  let statusFilter = "";
+  let levelFilter = "";
+  let feedback = "";
+  let isEditing = false;
+
+  const loadData = async (loadingMsg: string) => {
+    await withGlobalLoading(async () => {
+      const [topicRows, vocabRows] = await Promise.all([
+        callCommand<TopicDto[]>("list_topics"),
+        callCommand<VocabularyDto[]>("list_vocabularies", {
+          filter: {
+            query: query.trim() || null,
+            topicId: topicFilter ? Number(topicFilter) : null,
+            status: statusFilter || null,
+            level: levelFilter || null,
+          },
+        }),
+      ]);
+      topics = topicRows;
+      items = vocabRows;
+      if (items.length > 0 && !items.some((v) => v.id === selectedId)) {
+        selectedId = items[0].id;
+      } else if (items.length === 0) {
+        selectedId = null;
+      }
+      if (root.isConnected) render();
+    }, loadingMsg);
+  };
+
+  const render = () => {
+    const selected = items.find((v) => v.id === selectedId) ?? null;
+
+    const listHtml =
+      items.length === 0
+        ? `<div class="dict-empty">Không có từ vựng nào khớp bộ lọc.</div>`
+        : `
+          <div class="vocab-table-head">
+            <span>Từ vựng</span>
+            <span>Loại từ</span>
+            <span>Trình độ</span>
+            <span>Trạng thái</span>
+          </div>
+          ${items
+            .map((v) => {
+              const st = statusLabel(v.status);
+              return `
+                <button type="button" class="vocab-item ${v.id === selectedId ? "is-selected" : ""}" data-id="${v.id}">
+                  <div class="vocab-item-left">
+                    <div class="vocab-item-word">${escapeHtml(v.word)} <span class="ipa-text vocab-item-ipa">${escapeHtml(v.ipa)}</span></div>
+                    <div class="vocab-item-meaning">${escapeHtml(v.meaningVi)}</div>
+                  </div>
+                  <span class="vocab-pos-pill">${escapeHtml(v.partOfSpeech)}</span>
+                  <span class="vocab-level-pill">${escapeHtml(v.level)}</span>
+                  <span class="vocab-status-pill ${st.cls}">${st.text}</span>
+                </button>
+              `;
+            })
+            .join("")}
+        `;
+
+    const detailHtml = !selected
+      ? `<div class="dict-empty">Chọn một từ ở danh sách bên trái để xem chi tiết hoặc chỉnh sửa ghi chú.</div>`
+      : `
+        <div class="vocab-panel-head">
+          <div>
+            <h3 class="vocab-panel-title">${escapeHtml(selected.word)}</h3>
+            <span class="ipa-text" style="font-size:14px;color:#5c402e;">${escapeHtml(selected.ipa)} • ${escapeHtml(selected.partOfSpeech)} • ${escapeHtml(selected.level)}</span>
+          </div>
+          <button type="button" id="btn-vocab-speak" class="vocab-mini-btn">🔊 Phát âm</button>
+        </div>
+
+        ${feedback ? `<div class="vocab-feedback">${escapeHtml(feedback)}</div>` : ""}
+
+        <div class="dict-meaning-box">
+          <div class="dict-meaning-vi">${escapeHtml(selected.meaningVi)}</div>
+          <div class="dict-def-en">${escapeHtml(selected.definitionEn)}</div>
+        </div>
+
+        ${
+          selected.examples.length > 0
+            ? `<div class="dict-subcard">
+                <h4>Ví dụ</h4>
+                <ul class="dict-example-list">
+                  ${selected.examples
+                    .slice(0, 2)
+                    .map(
+                      (ex) => `<li><div>${escapeHtml(ex.en)}</div><div class="dict-example-vi">${escapeHtml(ex.vi)}</div></li>`,
+                    )
+                    .join("")}
+                </ul>
+              </div>`
+            : ""
+        }
+
+        ${
+          selected.synonyms.length + selected.antonyms.length + selected.collocations.length > 0
+            ? `<div class="vocab-rel-grid">
+                ${
+                  selected.synonyms.length > 0
+                    ? `<div><strong>Đồng nghĩa:</strong> ${escapeHtml(selected.synonyms.slice(0, 4).join(", "))}</div>`
+                    : ""
+                }
+                ${
+                  selected.antonyms.length > 0
+                    ? `<div><strong>Trái nghĩa:</strong> ${escapeHtml(selected.antonyms.slice(0, 4).join(", "))}</div>`
+                    : ""
+                }
+                ${
+                  selected.collocations.length > 0
+                    ? `<div><strong>Cụm từ:</strong> ${escapeHtml(selected.collocations.slice(0, 3).join(", "))}</div>`
+                    : ""
+                }
+              </div>`
+            : ""
+        }
+
+        ${
+          isEditing
+            ? `
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px;">
+                <select id="vocab-edit-topic" class="vocab-select" aria-label="Chủ đề">
+                  <option value="">Không có chủ đề</option>
+                  ${topics
+                    .map(
+                      (t) =>
+                        `<option value="${t.id}" ${selected.topicId === t.id ? "selected" : ""}>${escapeHtml(t.name)}</option>`,
+                    )
+                    .join("")}
+                </select>
+
+                <select id="vocab-edit-status" class="vocab-select" aria-label="Trạng thái">
+                  <option value="new" ${selected.status === "new" ? "selected" : ""}>Mới lưu</option>
+                  <option value="learning" ${selected.status === "learning" ? "selected" : ""}>Đang học</option>
+                  <option value="mastered" ${selected.status === "mastered" ? "selected" : ""}>Đã thuộc</option>
+                </select>
+              </div>
+
+              <textarea id="vocab-edit-notes" class="vocab-textarea" placeholder="Ghi chú cá nhân...">${escapeHtml(selected.notes)}</textarea>
+
+              <div class="vocab-detail-actions">
+                <button type="button" id="btn-vocab-edit-cancel" class="vocab-mini-btn">Hủy</button>
+                <button type="button" id="btn-vocab-update" class="fantasy-btn">Lưu thay đổi</button>
+              </div>
+            `
+            : `
+              ${
+                selected.notes
+                  ? `<div class="vocab-rel-grid"><div><strong>Ghi chú:</strong> ${escapeHtml(selected.notes)}</div></div>`
+                  : ""
+              }
+
+              <div class="vocab-detail-actions" style="margin-top:auto;">
+                <button type="button" id="btn-vocab-delete" class="vocab-danger-btn">Xóa từ</button>
+                <button type="button" id="btn-vocab-edit-toggle" class="fantasy-btn">Chỉnh sửa</button>
+              </div>
+            `
+        }
+      `;
+
+    const totalTopicWords = topics.reduce((sum, t) => sum + t.wordCount, 0);
+    const topicsListHtml = `
+      <button type="button" class="vocab-topic-item ${topicFilter === "" ? "is-selected" : ""}" data-topic-id="">
+        <span class="vocab-topic-name">Tất cả chủ đề</span>
+        <span class="vocab-topic-count">${totalTopicWords}</span>
+      </button>
+      ${topics
+        .map(
+          (t) => `
+            <button type="button" class="vocab-topic-item ${topicFilter === String(t.id) ? "is-selected" : ""}" data-topic-id="${t.id}">
+              <span class="vocab-topic-name">${escapeHtml(t.name)}</span>
+              <span class="vocab-topic-count">${t.wordCount}</span>
+            </button>
+          `,
+        )
+        .join("")}
+    `;
+
+    root.innerHTML = `
+      <div class="vocab-shell">
+        <article class="vocab-topics-card">
+          <div class="vocab-panel-head">
+            <h3 class="vocab-panel-title">Chủ đề</h3>
+          </div>
+          <div class="vocab-topics-list">${topicsListHtml}</div>
+          <div class="vocab-topic-create">
+            <input id="vocab-new-topic" class="vocab-topic-input" type="text" placeholder="Tên chủ đề mới..." />
+            <button type="button" id="btn-vocab-add-topic" class="vocab-mini-btn">+ Thêm</button>
+          </div>
+        </article>
+
+        <section class="vocab-toolbar">
+          <input id="vocab-filter-query" class="vocab-input" type="text" placeholder="Tìm kiếm từ vựng hoặc nghĩa..." value="${escapeHtml(query)}" />
+          <select id="vocab-filter-level" class="vocab-select" aria-label="Lọc trình độ">
+            <option value="">Tất cả trình độ</option>
+            ${["A1", "A2", "B1", "B2", "C1", "C2"]
+              .map((lv) => `<option value="${lv}" ${levelFilter === lv ? "selected" : ""}>${lv}</option>`)
+              .join("")}
+          </select>
+          <select id="vocab-filter-status" class="vocab-select" aria-label="Lọc trạng thái">
+            <option value="">Tất cả trạng thái</option>
+            <option value="new" ${statusFilter === "new" ? "selected" : ""}>Mới lưu</option>
+            <option value="learning" ${statusFilter === "learning" ? "selected" : ""}>Đang học</option>
+            <option value="mastered" ${statusFilter === "mastered" ? "selected" : ""}>Đã thuộc</option>
+          </select>
+          <button type="button" id="btn-vocab-search" class="vocab-mini-btn">Lọc</button>
+        </section>
+
+        <article class="vocab-list-card">
+          <div class="vocab-panel-head">
+            <h3 class="vocab-panel-title">Danh sách từ (${items.length})</h3>
+          </div>
+          <div class="vocab-items">${listHtml}</div>
+        </article>
+
+        <div class="vocab-detail-wrap">
+          <div class="vocab-detail-banner">
+            <span class="vocab-detail-banner-text">Chi tiết từ vựng</span>
+          </div>
+          <article class="vocab-detail-card">
+            ${detailHtml}
+          </article>
+        </div>
+      </div>
+    `;
+    enhanceSelects(root);
+
+    const applyFilter = () => {
+      query = (document.getElementById("vocab-filter-query") as HTMLInputElement | null)?.value ?? "";
+      statusFilter = (document.getElementById("vocab-filter-status") as HTMLSelectElement | null)?.value ?? "";
+      levelFilter = (document.getElementById("vocab-filter-level") as HTMLSelectElement | null)?.value ?? "";
+      feedback = "";
+      isEditing = false;
+      void loadData("Đang lọc kho từ vựng...");
+    };
+
+    document.getElementById("btn-vocab-search")?.addEventListener("click", applyFilter);
+    document.getElementById("vocab-filter-query")?.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") applyFilter();
+    });
+    document.getElementById("vocab-filter-status")?.addEventListener("change", applyFilter);
+    document.getElementById("vocab-filter-level")?.addEventListener("change", applyFilter);
+
+    document.querySelectorAll<HTMLButtonElement>(".vocab-topic-item[data-topic-id]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        topicFilter = btn.dataset.topicId ?? "";
+        feedback = "";
+        void loadData("Đang lọc theo chủ đề...");
+      });
+    });
+
+    document.getElementById("btn-vocab-add-topic")?.addEventListener("click", () => {
+      const input = document.getElementById("vocab-new-topic") as HTMLInputElement | null;
+      const name = input?.value.trim() ?? "";
+      if (!name) return;
+      void withGlobalLoading(async () => {
+        await callCommand("create_topic", { name });
+        feedback = `Đã tạo chủ đề "${name}".`;
+        await loadData("Đang cập nhật chủ đề...");
+      }, "Đang tạo chủ đề...");
+    });
+
+    document.querySelectorAll<HTMLButtonElement>(".vocab-item[data-id]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        selectedId = Number(btn.dataset.id);
+        feedback = "";
+        isEditing = false;
+        render();
+      });
+    });
+
+    document.getElementById("btn-vocab-speak")?.addEventListener("click", () => {
+      if (selected) speakWord(selected.word);
+    });
+
+    document.getElementById("btn-vocab-edit-toggle")?.addEventListener("click", () => {
+      isEditing = true;
+      feedback = "";
+      render();
+    });
+
+    document.getElementById("btn-vocab-edit-cancel")?.addEventListener("click", () => {
+      isEditing = false;
+      render();
+    });
+
+    document.getElementById("btn-vocab-update")?.addEventListener("click", () => {
+      if (!selected) return;
+      const topicVal = (document.getElementById("vocab-edit-topic") as HTMLSelectElement | null)?.value ?? "";
+      const statusVal = (document.getElementById("vocab-edit-status") as HTMLSelectElement | null)?.value ?? "new";
+      const notesVal = (document.getElementById("vocab-edit-notes") as HTMLTextAreaElement | null)?.value ?? "";
+
+      void withGlobalLoading(async () => {
+        await callCommand("update_vocabulary", {
+          input: {
+            id: selected.id,
+            topicId: topicVal ? Number(topicVal) : null,
+            clearTopic: !topicVal,
+            notes: notesVal,
+            status: statusVal,
+          },
+        });
+        feedback = "Đã cập nhật từ vựng.";
+        isEditing = false;
+        await loadData("Đang tải lại danh sách...");
+      }, "Đang lưu thay đổi...");
+    });
+
+    document.getElementById("btn-vocab-delete")?.addEventListener("click", () => {
+      if (!selected) return;
+      void withGlobalLoading(async () => {
+        await callCommand("delete_vocabulary", { id: selected.id });
+        feedback = `Đã xóa "${selected.word}".`;
+        selectedId = null;
+        await loadData("Đang tải lại danh sách...");
+      }, "Đang xóa từ vựng...");
+    });
+  };
+
+  root.innerHTML = "";
+  void loadData("Đang tải kho từ vựng...");
+}

@@ -1,0 +1,105 @@
+.review-shell {
+  width: 100%;
+  max-width: 820px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.review-card {
+  background: url("/assets/fantasy-card-05.webp") center / 100% 100% no-repeat;
+  padding: clamp(24px, 3.2vh, 36px) clamp(26px, 3.2vw, 44px);
+  min-height: clamp(340px, 50vh, 460px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.24));
+}
+
+.review-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.review-counter {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 800;
+  color: #3a2618;
+}
+
+.review-front {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 12px 0;
+}
+
+.review-word {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(32px, 3.4vw, 48px);
+  font-weight: 800;
+  color: #2c1810;
+}
+
+.review-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+  color: #5c402e;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.review-answer-box {
+  padding: 16px 20px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.68);
+  border: 1px solid rgba(120, 92, 68, 0.16);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+}
+
+.review-meaning {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 800;
+  color: #15803d;
+}
+
+.review-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.review-btn-hard {
+  background: url("/assets/bg-btn-03.webp") center / 100% 100% no-repeat;
+}
+
+.review-btn-good {
+  background: url("/assets/bg-btn-02.webp") center / 100% 100% no-repeat;
+}
+
+.review-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 14px;
+  flex: 1;
+}

@@ -111,7 +111,6 @@ pub async fn get_practice_quiz(db: &Database, quiz_id: i64) -> AppResult<Practic
         let user_answer: Option<String> = row.get(5)?;
         let is_correct_int: Option<i64> = row.get(6)?;
         let is_correct = is_correct_int.map(|v| v != 0);
-        let answered = user_answer.is_some();
         let correct_ans: String = row.get(7)?;
         let explanation: String = row.get(8)?;
 
@@ -123,8 +122,8 @@ pub async fn get_practice_quiz(db: &Database, quiz_id: i64) -> AppResult<Practic
             options,
             user_answer,
             is_correct,
-            correct_answer: if answered { Some(correct_ans) } else { None },
-            explanation_vi: if answered { Some(explanation) } else { None },
+            correct_answer: Some(correct_ans),
+            explanation_vi: Some(explanation),
             order_index: row.get(9)?,
         });
     }
