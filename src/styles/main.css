@@ -1,0 +1,288 @@
+:root {
+  --font-display: "Baloo 2", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
+  --font-ipa: "Noto Sans", "Segoe UI", sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+}
+
+body {
+  font-family: var(--font-body);
+  background: url("/assets/bg.webp") center / cover no-repeat fixed;
+  color: #1f2937;
+}
+
+.ipa-text {
+  font-family: var(--font-ipa);
+}
+
+#app {
+  min-height: 100vh;
+}
+
+.layout-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-header {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding: clamp(12px, 1.8vh, 22px) clamp(20px, 2.6vw, 44px);
+  gap: 16px;
+}
+
+.brand-btn {
+  justify-self: start;
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+}
+
+.brand-logo {
+  height: clamp(44px, 5.8vh, 72px);
+  width: auto;
+  object-fit: contain;
+  display: block;
+}
+
+.header-actions {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 1.2vw, 20px);
+}
+
+.header-icon-btn {
+  border: none;
+  background: transparent;
+  padding: 4px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  transition: transform 0.15s ease;
+}
+
+.header-icon-btn:hover {
+  transform: scale(1.08);
+}
+
+.header-action-icon {
+  width: clamp(44px, min(4vw, 6vh), 64px);
+  height: clamp(44px, min(4vw, 6vh), 64px);
+  object-fit: contain;
+  display: block;
+}
+
+.menu-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(12, 18, 32, 0.72);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  z-index: 1000;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.26s ease, visibility 0.26s ease;
+}
+
+.menu-overlay.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.menu-close-btn {
+  position: fixed;
+  top: clamp(14px, 2vh, 26px);
+  right: clamp(20px, 2.6vw, 44px);
+  border: none;
+  background: transparent;
+  padding: 4px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transform: scale(0.8) rotate(-30deg);
+  transition: transform 0.28s cubic-bezier(0.22, 1.28, 0.36, 1), opacity 0.22s ease;
+}
+
+.menu-overlay.is-open .menu-close-btn {
+  opacity: 1;
+  transform: scale(1) rotate(0deg);
+}
+
+.menu-close-btn:hover {
+  transform: scale(1.1) rotate(0deg);
+}
+
+.menu-close-icon {
+  width: clamp(42px, min(4vw, 6vh), 60px);
+  height: clamp(42px, min(4vw, 6vh), 60px);
+  object-fit: contain;
+}
+
+.island-menu-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: clamp(14px, 2.4vw, 44px);
+  width: 100%;
+  max-width: min(94vw, 1540px);
+}
+
+.island-menu-item {
+  position: relative;
+  border: none;
+  background: transparent;
+  padding: clamp(40px, 6vh, 64px) 4px 8px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  opacity: 0;
+  transform: translateY(28px) scale(0.88);
+  transition:
+    opacity 0.32s ease,
+    transform 0.38s cubic-bezier(0.22, 1.28, 0.36, 1),
+    filter 0.2s ease;
+}
+
+.menu-overlay.is-open .island-menu-item {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.menu-overlay.is-open .island-menu-item:nth-child(1) { transition-delay: 0.04s, 0.04s, 0s; }
+.menu-overlay.is-open .island-menu-item:nth-child(2) { transition-delay: 0.09s, 0.09s, 0s; }
+.menu-overlay.is-open .island-menu-item:nth-child(3) { transition-delay: 0.14s, 0.14s, 0s; }
+.menu-overlay.is-open .island-menu-item:nth-child(4) { transition-delay: 0.19s, 0.19s, 0s; }
+.menu-overlay.is-open .island-menu-item:nth-child(5) { transition-delay: 0.24s, 0.24s, 0s; }
+
+.menu-overlay.is-open .island-menu-item:hover {
+  transition-delay: 0s, 0s, 0s;
+  transform: translateY(-8px) scale(1.04);
+  filter: drop-shadow(0 12px 24px rgba(255, 200, 90, 0.28));
+}
+
+.island-menu-item.active {
+  filter: drop-shadow(0 0 24px rgba(255, 196, 70, 0.55));
+}
+
+.island-active-arrow {
+  position: absolute;
+  top: 0;
+  width: clamp(32px, min(3vw, 5.5vh), 52px);
+  height: clamp(32px, min(3vw, 5.5vh), 52px);
+  object-fit: contain;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.island-menu-item.active .island-active-arrow {
+  opacity: 1;
+  animation: arrow-bounce 1.2s ease-in-out infinite;
+}
+
+@keyframes arrow-bounce {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(6px);
+  }
+}
+
+.island-icon {
+  width: clamp(160px, min(16.5vw, 34vh), 280px);
+  height: auto;
+  object-fit: contain;
+  display: block;
+}
+
+.island-label-banner {
+  position: absolute;
+  bottom: 30%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: clamp(138px, min(14.5vw, 29vh), 236px);
+  min-height: clamp(36px, min(3.8vw, 5.4vh), 56px);
+  background: url("/assets/wooden-banner.webp") center / 100% 100% no-repeat;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 14px;
+  font-family: var(--font-display);
+  font-size: clamp(14px, min(1.25vw, 2.1vh), 19px);
+  font-weight: 800;
+  color: #fff6e0;
+  text-shadow: 0 2px 3px rgba(58, 28, 8, 0.85);
+  white-space: nowrap;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.45));
+  pointer-events: none;
+}
+
+.page-root {
+  flex: 1;
+  padding: 0 clamp(20px, 2.6vw, 44px) clamp(20px, 3vh, 36px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(14px, 2.2vh, 26px);
+}
+
+.page-title-banner {
+  justify-self: center;
+  width: clamp(190px, 18vw, 290px);
+  min-height: clamp(44px, 5.8vh, 66px);
+  background: url("/assets/wooden-banner.webp") center / 100% 100% no-repeat;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 24px;
+  filter: drop-shadow(0 5px 12px rgba(0, 0, 0, 0.28));
+}
+
+.page-title-text {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(15px, min(1.4vw, 2.2vh), 21px);
+  font-weight: 800;
+  color: #fff8e7;
+  text-shadow: 0 2px 4px rgba(58, 28, 8, 0.75);
+  text-align: center;
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+}
+
+.placeholder-card {
+  width: 100%;
+  background: rgba(255, 255, 255, 0.88);
+  border-radius: 16px;
+  padding: 24px;
+  max-width: min(92vw, 1200px);
+  margin: 0 auto;
+}
