@@ -1,0 +1,27 @@
+[package]
+name = "english-learning-v2"
+version = "0.1.0"
+description = "Ứng dụng desktop học từ vựng tiếng Anh cá nhân (A1-A2)"
+authors = ["English Learning V2"]
+edition = "2021"
+
+[lib]
+name = "english_learning_v2_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+rusqlite = { version = "0.32", features = ["bundled"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+dotenvy = "0.15"
+rand = "0.8"
+chrono = { version = "0.4", features = ["serde"] }
+
+[lints.clippy]
+all = "warn"

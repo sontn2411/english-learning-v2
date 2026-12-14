@@ -4,9 +4,17 @@
 
 **Ngày tạo**: 2026-12-11
 
-**Trạng thái**: Bản nháp
+**Trạng thái**: Clarified
 
-**Đầu vào**: Mô tả từ người dùng: "Ứng dụng web học tiếng Anh cá nhân dành cho người Việt Nam có trình độ A1-A2, tập trung vào tra cứu từ bằng AI, quản lý từ vựng cá nhân, luyện tập, ôn tập theo lịch và Dashboard trong phạm vi MVP."
+**Đầu vào**: Mô tả từ người dùng: "Ứng dụng desktop học tiếng Anh cá nhân dành cho người Việt Nam có trình độ A1-A2, tập trung vào tra cứu từ bằng AI, quản lý từ vựng cá nhân, luyện tập (hỗ trợ 2 chế độ: Hệ thống tạo ngẫu nhiên và AI tạo), ôn tập theo lịch và Dashboard trong phạm vi MVP."
+
+## Làm Rõ Nghiệp Vụ (Clarifications)
+
+### Phiên 2026-12-11 (Chế độ tạo bài luyện tập)
+- **Cách chọn chế độ tạo bài**: Tách thành **2 tab riêng biệt** trên màn hình Tạo bài luyện tập: **Hệ thống tạo ngẫu nhiên** (mở mặc định) và **AI tạo** (vì tab Hệ thống có các tùy chọn lọc riêng).
+- **Bộ lọc ở tab Hệ thống tạo ngẫu nhiên**: Gồm **Dạng bài tập** (5 dạng + Tổng hợp), **Chủ đề**, **Số câu hỏi**, **Trạng thái từ** (`Tất cả`, `Mới lưu`, `Đang học`, `Đã thuộc`) và **Trình độ** (`Tất cả`, `A1`–`C2`).
+- **Xử lý dạng Điền từ vào chỗ trống ở chế độ Hệ thống**: Hệ thống tự đục lỗ từ khóa trong câu ví dụ sẵn có của từ vựng; nếu từ nào chưa có câu ví dụ phù hợp thì tự động chuyển câu đó sang dạng **Trắc nghiệm chọn nghĩa**.
+- **Xử lý khi tab AI lỗi hoặc chưa cấu hình khóa truy cập**: Hiển thị **thông báo lỗi** tiếng Việt rõ ràng và giữ nguyên ở màn hình Tạo bài luyện tập (không âm thầm chuyển sang tạo ngẫu nhiên).
 
 ## Kịch Bản Người Dùng & Kiểm Thử *(bắt buộc)*
 
@@ -20,7 +28,7 @@ Người học nhập một từ tiếng Anh muốn tìm hiểu vào thanh tra c
 
 **Kịch bản chấp nhận**:
 
-1. **Giả sử** người học đang ở trang Từ điển, **Khi** nhập một từ tiếng Anh hợp lệ và gửi yêu cầu tra cứu, **Thì** hệ thống hiển thị đầy đủ nghĩa tiếng Việt, định nghĩa tiếng Anh đơn giản, phiên âm IPA, loại từ, trình độ CEFR, câu ví dụ kèm bản dịch, từ đồng nghĩa, từ trái nghĩa và cụm từ thường đi cùng.
+1. **Giả sử** người học đang ở màn hình Từ điển, **Khi** nhập một từ tiếng Anh hợp lệ và gửi yêu cầu tra cứu, **Thì** hệ thống hiển thị đầy đủ nghĩa tiếng Việt, định nghĩa tiếng Anh đơn giản, phiên âm IPA, loại từ, trình độ CEFR, câu ví dụ kèm bản dịch, từ đồng nghĩa, từ trái nghĩa và cụm từ thường đi cùng.
 2. **Giả sử** người học nhập từ sai chính tả nhẹ hoặc có khoảng trắng thừa, **Khi** gửi yêu cầu tra cứu, **Thì** hệ thống chuẩn hóa từ khóa (hoặc gợi ý từ đúng) và thông báo rõ ràng bằng tiếng Việt nếu không tìm thấy từ hợp lệ.
 3. **Giả sử** dịch vụ tra cứu AI tạm thời gặp sự cố hoặc trả về dữ liệu thiếu trường bắt buộc, **Khi** hệ thống xử lý kết quả, **Thì** hệ thống từ chối hiển thị dữ liệu lỗi và thông báo thân thiện để người học thử lại.
 
@@ -43,19 +51,28 @@ Từ kết quả tra cứu (hoặc tự nhập), người học lưu từ vựng
 
 ---
 
-### Câu Chuyện Người Dùng 3 - Luyện Tập Từ Vựng Đa Dạng (Ưu tiên: P3)
+### Câu Chuyện Người Dùng 3 - Luyện Tập Từ Vựng Đa Dạng (Hệ Thống Ngẫu Nhiên & AI Tạo) (Ưu tiên: P3)
 
-Người học chọn luyện tập các từ trong kho cá nhân thông qua 5 dạng bài tập tương tác: trắc nghiệm chọn nghĩa, điền từ vào chỗ trống, đoán nghĩa từ, dịch Anh–Việt và dịch Việt–Anh. Sau mỗi câu trả lời, hệ thống hiển thị ngay đáp án đúng và giải thích ngắn gọn bằng tiếng Việt.
+Người học chọn luyện tập các từ trong kho cá nhân thông qua 5 dạng bài tập tương tác (trắc nghiệm chọn nghĩa, điền từ vào chỗ trống, đoán nghĩa từ, dịch Anh–Việt, dịch Việt–Anh) và chế độ Tổng hợp. Màn hình Tạo bài luyện tập chia làm 2 tab:
+- **Hệ thống tạo ngẫu nhiên** (mở mặc định): Lọc từ theo Dạng bài tập, Chủ đề, Trạng thái từ (`Tất cả`, `Mới lưu`, `Đang học`, `Đã thuộc`), Trình độ (`Tất cả`, `A1`–`C2`) và Số câu hỏi để sinh đề tức thì từ dữ liệu cục bộ mà không cần gọi AI.
+- **AI tạo**: Chọn Dạng bài tập, Chủ đề và Số câu hỏi để AI sinh bộ câu hỏi ngữ cảnh tự nhiên.
 
-**Lý do ưu tiên**: Luyện tập chủ động giúp người học trình độ A1–A2 chuyển từ việc "nhận biết mặt chữ" sang "nhớ và sử dụng được từ".
+Sau mỗi câu trả lời, hệ thống hiển thị ngay đáp án đúng và giải thích ngắn gọn bằng tiếng Việt; đồng thời ghi nhận rõ nguồn tạo (**Hệ thống** hoặc **AI**) trong lịch sử luyện tập và thông tin bài làm.
 
-**Kiểm thử độc lập**: Có thể kiểm thử bằng cách tạo một phiên luyện tập từ danh sách từ đã lưu, trả lời lần lượt các dạng câu hỏi và kiểm tra kết quả đúng/sai kèm phần giải thích.
+**Lý do ưu tiên**: Luyện tập chủ động giúp người học trình độ A1–A2 chuyển từ việc "nhận biết mặt chữ" sang "nhớ và sử dụng được từ", đồng thời chế độ Hệ thống tạo ngẫu nhiên đảm bảo học tập nhanh chóng, miễn phí và hoạt động ổn định cả khi không có mạng hoặc chưa cấu hình khóa AI.
+
+**Kiểm thử độc lập**: Có thể kiểm thử bằng cách tạo bài ở tab Hệ thống với nhiều tổ hợp bộ lọc khi chưa cấu hình AI (xác nhận sinh đề và làm bài từng bước thành công), tạo bài ở tab AI khi đã cấu hình AI (và kiểm tra báo lỗi khi AI lỗi), rồi kiểm tra nhãn nguồn tạo trong Lịch sử luyện tập.
 
 **Kịch bản chấp nhận**:
 
-1. **Giả sử** người học có ít nhất một số lượng từ tối thiểu trong kho cá nhân, **Khi** bắt đầu phiên luyện tập và chọn dạng bài tập (trắc nghiệm, điền từ, đoán nghĩa, dịch Anh–Việt hoặc Việt–Anh), **Thì** hệ thống sinh bộ câu hỏi phù hợp trình độ A1–A2.
-2. **Giả sử** người học trả lời một câu hỏi (đúng hoặc sai), **Khi** gửi đáp án, **Thì** hệ thống hiển thị kết quả tức thì kèm đáp án chuẩn và giải thích rõ ràng bằng tiếng Việt.
-3. **Giả sử** kho từ vựng của người học chưa có đủ từ để tạo bài tập trắc nghiệm nhiều lựa chọn, **Khi** chọn luyện tập, **Thì** hệ thống thông báo nhẹ nhàng số từ tối thiểu cần lưu thêm bằng tiếng Việt.
+1. **Giả sử** người học mở màn hình Luyện tập và có ít nhất 3 từ phù hợp trong kho, **Khi** màn hình mở lần đầu, **Thì** tab **Hệ thống tạo ngẫu nhiên** được chọn mặc định với đầy đủ bộ lọc (Dạng bài tập, Chủ đề, Trạng thái từ, Trình độ, Số câu hỏi).
+2. **Giả sử** người học chọn bộ lọc bất kỳ ở tab Hệ thống và bấm bắt đầu, **Khi** có ít nhất 3 từ khớp điều kiện lọc, **Thì** hệ thống lấy ngẫu nhiên tối đa theo số câu đã chọn, tự sinh câu hỏi cùng đáp án nhiễu từ kho từ vựng và chuyển sang màn hình làm bài từng bước.
+3. **Giả sử** người học chọn dạng **Điền từ vào chỗ trống** (hoặc **Tổng hợp**) ở tab Hệ thống, **Khi** từ được chọn có câu ví dụ tiếng Anh chứa từ khóa, **Thì** hệ thống tự đục lỗ từ khóa làm câu hỏi điền từ; nếu từ đó chưa có câu ví dụ phù hợp, hệ thống tự động chuyển câu đó sang dạng **Trắc nghiệm chọn nghĩa**.
+4. **Giả sử** người học chuyển sang tab **AI tạo** với dịch vụ AI đã cấu hình hợp lệ và kho có ít nhất 3 từ phù hợp, **Khi** bấm bắt đầu, **Thì** hệ thống gọi AI sinh bộ câu hỏi phù hợp trình độ A1–A2 và chuyển sang màn hình làm bài từng bước.
+5. **Giả sử** khóa truy cập AI chưa cấu hình hoặc quá trình gọi AI gặp lỗi/hết thời gian chờ ở tab **AI tạo**, **Khi** bấm bắt đầu, **Thì** hệ thống giữ nguyên ở màn hình Tạo bài luyện tập, hiển thị **thông báo lỗi** tiếng Việt rõ ràng và không âm thầm chuyển sang chế độ tạo ngẫu nhiên.
+6. **Giả sử** bộ lọc hoặc kho từ vựng có ít hơn 3 từ phù hợp ở bất kỳ chế độ nào, **Khi** bấm bắt đầu luyện tập, **Thì** hệ thống hiển thị **thông báo lỗi** tiếng Việt nêu rõ số lượng từ hiện có và yêu cầu tối thiểu 3 từ.
+7. **Giả sử** người học trả lời một câu hỏi (đúng hoặc sai) ở bất kỳ chế độ nào, **Khi** gửi đáp án, **Thì** hệ thống hiển thị kết quả tức thì kèm đáp án chuẩn và giải thích rõ ràng bằng tiếng Việt.
+8. **Giả sử** người học đã hoàn thành hoặc tạo bài từ tab Hệ thống hoặc tab AI, **Khi** xem **Lịch sử luyện tập** hoặc thông tin bài làm, **Thì** bài luyện tập thể hiện rõ nguồn tạo (**Hệ thống** hoặc **AI**).
 
 ---
 
@@ -77,7 +94,7 @@ Hệ thống tự động lên lịch ôn tập cho từng từ đã lưu dựa 
 
 ### Câu Chuyện Người Dùng 5 - Dashboard Tổng Quan Tiến Độ Học Tập (Ưu tiên: P5)
 
-Khi truy cập trang tổng quan (Dashboard), người học nhìn thấy ngay bức tranh toàn cảnh về việc học cá nhân: tổng số từ đã lưu, tổng số từ đã học (thuộc), số từ đang cần ôn tập hôm nay, lịch sử các hoạt động học gần đây và biểu đồ/chỉ số tiến độ học tập.
+Khi truy cập màn hình tổng quan (Dashboard), người học nhìn thấy ngay bức tranh toàn cảnh về việc học cá nhân: tổng số từ đã lưu, tổng số từ đã học (thuộc), số từ đang cần ôn tập hôm nay, lịch sử các hoạt động học gần đây và biểu đồ/chỉ số tiến độ học tập.
 
 **Lý do ưu tiên**: Giúp người học duy trì động lực hàng ngày và biết ngay mình cần làm gì tiếp theo (ví dụ: nhấn vào ôn tập ngay nếu có từ đến hạn).
 
@@ -85,7 +102,7 @@ Khi truy cập trang tổng quan (Dashboard), người học nhìn thấy ngay b
 
 **Kịch bản chấp nhận**:
 
-1. **Giả sử** người học truy cập Dashboard, **Khi** trang tải xong, **Thì** hệ thống hiển thị chính xác tổng số từ đã lưu, tổng số từ đã học, số từ cần ôn tập, lịch sử học tập gần đây và tiến độ học tập.
+1. **Giả sử** người học truy cập Dashboard, **Khi** màn hình tải xong, **Thì** hệ thống hiển thị chính xác tổng số từ đã lưu, tổng số từ đã học, số từ cần ôn tập, lịch sử học tập gần đây và tiến độ học tập.
 2. **Giả sử** người học chưa lưu từ nào (người dùng mới tinh), **Khi** mở Dashboard, **Thì** hệ thống hiển thị trạng thái trống thân thiện kèm lời nhắc bắt đầu tra cứu từ đầu tiên.
 
 ---
@@ -94,8 +111,11 @@ Khi truy cập trang tổng quan (Dashboard), người học nhìn thấy ngay b
 
 - **Từ tra cứu không tồn tại hoặc chứa ký tự đặc biệt/quá dài**: Hệ thống từ chối tra cứu và hướng dẫn người học nhập từ tiếng Anh hợp lệ.
 - **Dữ liệu AI trả về không đầy đủ hoặc sai định dạng**: Hệ thống phát hiện qua bước kiểm tra hợp lệ, không lưu dữ liệu lỗi vào kho từ vựng và hiển thị thông báo thử lại.
-- **Kho từ vựng trống khi vào Luyện tập hoặc Ôn tập**: Hệ thống hiển thị thông báo hướng dẫn người học quay lại Từ điển để lưu từ mới thay vì báo lỗi hệ thống.
-- **Không có từ nào đến hạn ôn tập**: Hệ thống thông báo người học đã hoàn thành mục tiêu ôn tập hôm nay và gợi ý luyện tập tự do hoặc học từ mới.
+- **Kho từ vựng trống hoặc dưới 3 từ phù hợp khi vào Luyện tập**: Hệ thống hiển thị thông báo tiếng Việt hướng dẫn người học lưu thêm từ mới để đạt tối thiểu 3 từ thay vì báo lỗi hệ thống.
+- **Không đủ 4 từ khớp bộ lọc để tạo 4 đáp án nhiễu**: Khi bộ lọc (Chủ đề, Trạng thái từ, Trình độ) chỉ có đúng 3 từ (đạt ngưỡng tối thiểu) nhưng câu hỏi trắc nghiệm cần 4 lựa chọn, hệ thống lấy thêm đáp án nhiễu từ các từ khác trong toàn bộ kho từ vựng để đảm bảo mỗi câu trắc nghiệm luôn có đủ tối đa 4 lựa chọn không trùng nghĩa.
+- **Chế độ tạo bài không hợp lệ**: Nếu yêu cầu tạo bài gửi chế độ khác Hệ thống ngẫu nhiên hoặc AI, hệ thống trả về thông báo lỗi hợp lệ và không tạo bài tập rỗng.
+- **Chuyển tab trên màn hình Luyện tập**: Chuyển qua lại giữa tab Hệ thống và tab AI không làm tải lại toàn bộ màn hình và giữ nguyên trạng thái Lịch sử luyện tập bên cạnh.
+- **Kho từ vựng trống hoặc không có từ nào đến hạn ôn tập**: Hệ thống thông báo người học đã hoàn thành mục tiêu ôn tập hôm nay (hoặc hướng dẫn quay lại Từ điển nếu kho trống) và gợi ý luyện tập tự do hoặc học từ mới.
 - **Trùng lặp từ vựng khi lưu**: Ngăn lưu trùng từ giống nhau (không phân biệt chữ hoa/thường), cho phép xem hoặc cập nhật từ đã có.
 
 ## Yêu Cầu *(bắt buộc)*
@@ -105,24 +125,27 @@ Khi truy cập trang tổng quan (Dashboard), người học nhìn thấy ngay b
 **Nhóm 1: Từ điển tiếng Anh (Tra cứu bằng AI)**
 - **FR-001**: Hệ thống PHẢI cho phép người học tra cứu một từ tiếng Anh và hiển thị đầy đủ: nghĩa tiếng Việt, định nghĩa tiếng Anh đơn giản (phù hợp A1–A2), phiên âm IPA, loại từ, trình độ CEFR, câu ví dụ kèm bản dịch tiếng Việt, từ đồng nghĩa, từ trái nghĩa và các cụm từ thường đi cùng.
 - **FR-002**: Hệ thống PHẢI kiểm tra tính hợp lệ và cấu trúc của mọi dữ liệu do AI tạo ra trước khi hiển thị hoặc lưu trữ vào kho từ vựng.
-- **FR-003**: Toàn bộ giao tiếp với dịch vụ AI PHẢI được thực hiện an toàn ở phía máy chủ, tuyệt đối không để lộ khóa truy cập (`API Key`) ra giao diện người dùng.
+- **FR-003**: Toàn bộ giao tiếp với dịch vụ AI PHẢI được thực hiện an toàn ở tầng xử lý nền (backend) của ứng dụng desktop, tuyệt đối không để lộ khóa truy cập (`API Key`) ra lớp giao diện người dùng.
 
 **Nhóm 2: Quản lý từ vựng cá nhân**
 - **FR-004**: Người học PHẢI có thể lưu từ vựng từ kết quả tra cứu (hoặc thêm thủ công) vào kho từ vựng cá nhân, đồng thời ngăn chặn lưu trùng lặp cùng một từ.
 - **FR-005**: Hệ thống PHẢI hiển thị danh sách từ đã lưu và hỗ trợ tìm kiếm theo từ khóa cũng như lọc theo chủ đề, trình độ CEFR và trạng thái ghi nhớ.
 - **FR-006**: Người học PHẢI có thể phân loại từ theo chủ đề, thêm/chỉnh sửa ghi chú cá nhân và cập nhật trạng thái ghi nhớ (Mới lưu, Đang học, Đã thuộc).
 
-**Nhóm 3: Luyện tập từ vựng**
-- **FR-007**: Hệ thống PHẢI hỗ trợ tạo bài luyện tập từ kho từ vựng cá nhân với 5 hình thức: câu hỏi trắc nghiệm, điền từ vào chỗ trống, đoán nghĩa từ, dịch Anh–Việt và dịch Việt–Anh.
-- **FR-008**: Hệ thống PHẢI hiển thị ngay đáp án đúng và lời giải thích ngắn gọn bằng tiếng Việt sau khi người học trả lời từng câu hỏi.
+**Nhóm 3: Luyện tập từ vựng (Hệ thống ngẫu nhiên & AI tạo)**
+- **FR-007**: Giao diện Tạo bài luyện tập PHẢI cung cấp 2 tab riêng biệt: **Hệ thống tạo ngẫu nhiên** (mặc định khi mở màn hình) và **AI tạo**, hỗ trợ 5 dạng bài (trắc nghiệm chọn nghĩa, điền từ vào chỗ trống, đoán nghĩa từ, dịch Anh–Việt, dịch Việt–Anh) cùng chế độ **Tổng hợp**.
+- **FR-008**: Tab **Hệ thống tạo ngẫu nhiên** PHẢI hỗ trợ lọc theo Dạng bài tập, Chủ đề, Trạng thái từ (`Tất cả`, `Mới lưu`, `Đang học`, `Đã thuộc`), Trình độ (`Tất cả`, `A1`–`C2`) và Số câu hỏi; đồng thời sinh câu hỏi hoàn toàn từ dữ liệu từ vựng cục bộ mà không gọi dịch vụ AI bên ngoài.
+- **FR-009**: Trong chế độ **Hệ thống tạo ngẫu nhiên**, khi sinh câu hỏi **Điền từ vào chỗ trống**, hệ thống PHẢI ưu tiên đục lỗ từ khóa trong câu ví dụ có sẵn của từ vựng; nếu từ vựng không có câu ví dụ chứa từ khóa phù hợp, hệ thống PHẢI tự động chuyển câu đó sang dạng **Trắc nghiệm chọn nghĩa**.
+- **FR-010**: Tab **AI tạo** PHẢI gọi dịch vụ AI để sinh câu hỏi; nếu AI chưa cấu hình hoặc xảy ra lỗi, hệ thống PHẢI trả về **thông báo lỗi** tiếng Việt rõ ràng và KHÔNG tự động chuyển sang chế độ tạo ngẫu nhiên.
+- **FR-011**: Cả hai chế độ ĐỀU PHẢI kiểm tra ngưỡng tối thiểu 3 từ vựng phù hợp trước khi tạo đề (hiển thị **thông báo lỗi** tiếng Việt nếu không đủ từ), lưu và hiển thị rõ nguồn tạo (**Hệ thống** hoặc **AI**) trong lịch sử và thông tin bài làm, dùng chung luồng làm bài từng bước và hiển thị ngay đáp án đúng kèm lời giải thích ngắn gọn bằng tiếng Việt sau mỗi câu trả lời.
 
 **Nhóm 4: Ôn tập từ vựng**
-- **FR-009**: Hệ thống PHẢI tự động tính toán và lên lịch ôn tập tiếp theo cho từng từ dựa trên kết quả trả lời của người học.
-- **FR-010**: Hệ thống PHẢI theo dõi mức độ ghi nhớ (bao gồm số lần đúng/sai) của từng từ và ưu tiên hiển thị những từ thường trả lời sai lên trước trong các phiên ôn tập.
+- **FR-012**: Hệ thống PHẢI tự động tính toán và lên lịch ôn tập tiếp theo cho từng từ dựa trên kết quả trả lời của người học.
+- **FR-013**: Hệ thống PHẢI theo dõi mức độ ghi nhớ (bao gồm số lần đúng/sai) của từng từ và ưu tiên hiển thị những từ thường trả lời sai lên trước trong các phiên ôn tập.
 
 **Nhóm 5: Dashboard & Ngôn ngữ**
-- **FR-011**: Dashboard PHẢI hiển thị tổng số từ đã lưu, tổng số từ đã học, số từ cần ôn tập, lịch sử học tập gần đây và tiến độ học tập.
-- **FR-012**: Toàn bộ giao diện, nhãn nút bấm, thông báo lỗi và hướng dẫn PHẢI sử dụng tiếng Việt tự nhiên, rõ ràng, phù hợp cho người mới học (trình độ A1–A2).
+- **FR-014**: Dashboard PHẢI hiển thị tổng số từ đã lưu, tổng số từ đã học, số từ cần ôn tập, lịch sử học tập gần đây và tiến độ học tập.
+- **FR-015**: Toàn bộ giao diện, nhãn nút bấm, thông báo lỗi và hướng dẫn PHẢI sử dụng tiếng Việt tự nhiên, rõ ràng, phù hợp cho người mới học (trình độ A1–A2).
 
 ### Phạm Vi Loại Trừ (Out of Scope cho MVP)
 
@@ -136,7 +159,8 @@ Khi truy cập trang tổng quan (Dashboard), người học nhìn thấy ngay b
 
 - **Từ vựng (`Vocabulary`)**: Đại diện cho một từ tiếng Anh trong kho cá nhân; gồm từ gốc, nghĩa tiếng Việt, định nghĩa tiếng Anh đơn giản, phiên âm IPA, loại từ, trình độ CEFR, câu ví dụ & bản dịch, từ đồng nghĩa, từ trái nghĩa, cụm từ đi cùng, ghi chú cá nhân, chủ đề, trạng thái ghi nhớ, mức độ ghi nhớ, số lần đúng/sai và ngày ôn tập tiếp theo.
 - **Chủ đề (`Topic`)**: Nhãn phân loại do hệ thống gợi ý sẵn hoặc người học tự tạo để nhóm các từ vựng liên quan (ví dụ: Gia đình, Mua sắm, Công việc).
-- **Phiên luyện tập / Ôn tập (`StudySession`)**: Ghi nhận một lượt làm bài tập hoặc ôn tập của người học; gồm loại hình thức (luyện tập hay ôn tập), danh sách câu hỏi, câu trả lời của người học, kết quả đúng/sai và thời điểm thực hiện.
+- **Bài luyện tập (`PracticeQuiz`)**: Đại diện cho một bài luyện tập được tạo bởi **Hệ thống tạo ngẫu nhiên** hoặc **AI tạo**, lưu nguồn tạo và bộ lọc nguồn đã dùng (Chủ đề, Trạng thái từ, Trình độ, Dạng bài tập, Số câu hỏi).
+- **Phiên luyện tập / Ôn tập (`StudySession`)**: Ghi nhận một lượt làm bài tập hoặc ôn tập của người học; gồm loại hình thức (luyện tập hay ôn tập), nguồn tạo (nếu là luyện tập), danh sách câu hỏi, câu trả lời của người học, kết quả đúng/sai và thời điểm thực hiện.
 - **Lịch sử học tập (`LearningHistory`)**: Nhật ký tóm tắt các hoạt động học tập theo ngày (số từ mới đã lưu, số từ đã luyện tập/ôn tập) phục vụ thống kê trên Dashboard.
 
 ## Tiêu Chí Thành Công *(bắt buộc)*
@@ -146,13 +170,15 @@ Khi truy cập trang tổng quan (Dashboard), người học nhìn thấy ngay b
 - **SC-001**: Người học trình độ A1–A2 có thể tra cứu một từ mới và lưu vào kho cá nhân hoàn chỉnh trong vòng dưới 30 giây.
 - **SC-002**: 100% kết quả tra cứu từ AI được kiểm tra đầy đủ các trường thông tin bắt buộc trước khi lưu; không có bản ghi lỗi cấu trúc nào được phép lưu vào kho từ vựng.
 - **SC-003**: Người học có thể tìm thấy một từ cụ thể trong kho cá nhân (bằng tìm kiếm hoặc bộ lọc chủ đề/trạng thái) trong vòng dưới 5 giây.
-- **SC-004**: 100% câu hỏi luyện tập đều trả về đáp án đúng và giải thích bằng tiếng Việt ngay sau khi người học nộp câu trả lời.
-- **SC-005**: Trong các phiên ôn tập, 100% từ có lịch sử trả lời sai nhiều hơn được ưu tiên xuất hiện trước các từ có tỷ lệ trả lời đúng cao trong cùng đợt đến hạn.
-- **SC-006**: 100% các chỉ số trên Dashboard (tổng từ đã lưu, tổng từ đã học, số từ cần ôn tập) khớp chính xác tuyệt đối với dữ liệu thực tế sau mỗi thao tác lưu từ, luyện tập hoặc ôn tập.
+- **SC-004**: Chế độ **Hệ thống tạo ngẫu nhiên** tạo xong bộ câu hỏi 3–10 câu và chuyển sang màn hình làm bài gần như tức thì (dưới `300ms`, không phụ thuộc mạng/AI); 100% câu hỏi ở mọi dạng bài (kể cả khi từ thiếu câu ví dụ ở dạng điền từ) đều hợp lệ và trả về đáp án đúng kèm giải thích tiếng Việt ngay sau khi nộp đáp án.
+- **SC-005**: 100% trường hợp thiếu từ (< 3 từ khớp bộ lọc) hoặc lỗi AI ở tab AI đều hiển thị thông báo lỗi rõ ràng mà không gây treo ứng dụng hay chuyển hướng sai.
+- **SC-006**: Trong các phiên ôn tập, 100% từ có lịch sử trả lời sai nhiều hơn được ưu tiên xuất hiện trước các từ có tỷ lệ trả lời đúng cao trong cùng đợt đến hạn.
+- **SC-007**: 100% các chỉ số trên Dashboard (tổng từ đã lưu, tổng từ đã học, số từ cần ôn tập) khớp chính xác tuyệt đối với dữ liệu thực tế sau mỗi thao tác lưu từ, luyện tập hoặc ôn tập.
 
 ## Giả Định (Assumptions)
 
-- **Đối tượng sử dụng cá nhân**: Phiên bản MVP phục vụ một người học cá nhân trên môi trường web; chưa yêu cầu quy trình đăng ký/xác thực đa người dùng phức tạp nếu không có chỉ định thêm.
-- **Kết nối mạng khi tra cứu AI**: Người học có kết nối internet ổn định khi sử dụng tính năng tra cứu từ mới bằng AI; các từ đã lưu có thể xem lại và ôn tập từ dữ liệu đã lưu trữ cục bộ.
+- **Đối tượng sử dụng cá nhân**: Phiên bản MVP phục vụ một người học cá nhân trên ứng dụng máy tính (desktop); chưa yêu cầu quy trình đăng ký/xác thực đa người dùng phức tạp nếu không có chỉ định thêm.
+- **Hoạt động cục bộ & kết nối mạng khi dùng AI**: Người học có kết nối internet ổn định khi sử dụng tính năng tra cứu từ mới hoặc tạo bài luyện tập bằng AI; các từ đã lưu có thể xem lại, luyện tập bằng chế độ Hệ thống tạo ngẫu nhiên và ôn tập từ dữ liệu lưu trữ cục bộ.
 - **Ngôn ngữ & trình độ**: Mọi nội dung giải thích, định nghĩa tiếng Anh đơn giản và câu ví dụ do AI sinh ra được định hướng ở mức từ vựng dễ hiểu tương đương trình độ CEFR A1–A2.
 - **Trạng thái ghi nhớ mặc định**: Sử dụng 3 trạng thái rõ ràng cho người mới bắt đầu là "Mới lưu", "Đang học" và "Đã thuộc" kết hợp với lịch ôn tập tự động theo nguyên tắc lặp lại ngắt quãng đơn giản.
+- **Luồng làm bài dùng chung**: Luồng làm bài và nộp đáp án từng câu được dùng chung cho cả bài tập do Hệ thống tạo và AI tạo trên ứng dụng desktop.

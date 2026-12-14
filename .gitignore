@@ -1,0 +1,28 @@
+# Dependencies & build outputs
+node_modules/
+dist/
+build/
+src-tauri/target/
+target/
+*.rs.bk
+*.rlib
+
+# Environment & local secrets
+.env
+.env.*
+!.env.example
+
+# Local databases & logs
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.log
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.tmp
+*.swp
+.vscode/
+.idea/
