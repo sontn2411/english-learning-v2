@@ -3,7 +3,7 @@
   max-width: min(96vw, 1480px);
   margin: 0 auto;
   display: grid;
-  grid-template-columns: clamp(220px, 18vw, 270px) minmax(0, 1.25fr) minmax(0, 0.95fr);
+  grid-template-columns: clamp(220px, 18vw, 270px) minmax(0, 1.5fr) minmax(0, 0.8fr);
   grid-template-rows: auto 1fr;
   gap: clamp(12px, 1.5vw, 20px);
   align-items: start;
@@ -63,14 +63,15 @@
   height: 36px;
   padding: 0 12px;
   border-radius: 10px;
-  border: 1px solid rgba(120, 92, 68, 0.26);
-  background: rgba(255, 255, 255, 0.8);
+  border: none;
+  background: transparent;
   font-family: var(--font-body);
   font-size: 13px;
   font-weight: 700;
   color: #3a2618;
   cursor: pointer;
   flex-shrink: 0;
+  transition: background 0.15s ease;
 }
 
 .vocab-mini-btn:hover {
@@ -239,7 +240,7 @@
 
 .vocab-table-head {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 96px 56px 86px;
+  grid-template-columns: minmax(0, 1fr) 96px 56px 108px;
   align-items: center;
   gap: 10px;
   padding: 4px 12px 6px;
@@ -258,7 +259,7 @@
   border-radius: 0;
   padding: 9px 12px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 96px 56px 86px;
+  grid-template-columns: minmax(0, 1fr) 96px 56px 108px;
   align-items: center;
   gap: 10px;
   cursor: pointer;
@@ -397,6 +398,33 @@
   flex-wrap: wrap;
 }
 
+.vocab-detail-right-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.vocab-master-btn {
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(21, 128, 61, 0.38);
+  background: linear-gradient(180deg, #f0fdf4 0%, #dcfce7 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 2px 5px rgba(21, 128, 61, 0.14);
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 800;
+  color: #166534;
+  cursor: pointer;
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+
+.vocab-master-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.03);
+}
+
 .vocab-danger-btn {
   border: 1px solid rgba(220, 38, 38, 0.3);
   background: rgba(220, 38, 38, 0.12);
@@ -416,6 +444,11 @@
   color: #15803d;
   font-size: 13px;
   font-weight: 700;
+}
+
+.vocab-feedback.is-err {
+  background: rgba(220, 38, 38, 0.12);
+  color: #991b1b;
 }
 
 .vocab-load-more-wrap {
@@ -444,5 +477,20 @@
   .vocab-detail-card {
     min-height: auto;
     max-height: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .vocab-table-head {
+    display: none;
+  }
+
+  .vocab-item {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 8px;
+  }
+
+  .vocab-item-left {
+    grid-column: 1 / -1;
   }
 }

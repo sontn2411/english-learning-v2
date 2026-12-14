@@ -27,6 +27,8 @@ export function enhanceSelects(container: HTMLElement): void {
     const trigger = document.createElement("button");
     trigger.type = "button";
     trigger.className = "fantasy-select-trigger";
+    trigger.disabled = select.disabled;
+    if (select.disabled) wrapper.classList.add("is-disabled");
     const ariaLabel = select.getAttribute("aria-label");
     if (ariaLabel) trigger.setAttribute("aria-label", ariaLabel);
     trigger.setAttribute("aria-haspopup", "listbox");
@@ -56,6 +58,7 @@ export function enhanceSelects(container: HTMLElement): void {
       menu.className = "fantasy-select-menu";
       menu.setAttribute("role", "listbox");
 
+      const optionButtons: HTMLButtonElement[] = [];
       Array.from(select.options).forEach((opt, idx) => {
         const optBtn = document.createElement("button");
         optBtn.type = "button";
@@ -77,11 +80,13 @@ export function enhanceSelects(container: HTMLElement): void {
           select.value = opt.value;
           syncLabel();
           closeActiveMenu();
+          trigger.focus();
           if (changed) {
             select.dispatchEvent(new Event("change", { bubbles: true }));
           }
         });
 
+        optionButtons.push(optBtn);
         menu.appendChild(optBtn);
       });
 
@@ -103,6 +108,8 @@ export function enhanceSelects(container: HTMLElement): void {
 
       wrapper.classList.add("is-open");
       trigger.setAttribute("aria-expanded", "true");
+      const initialFocusIdx = Math.max(0, select.selectedIndex);
+      optionButtons[initialFocusIdx]?.focus();
 
       const onOutside = (ev: MouseEvent) => {
         const target = ev.target as Node | null;
@@ -113,6 +120,24 @@ export function enhanceSelects(container: HTMLElement): void {
         if (ev.key === "Escape") {
           closeActiveMenu();
           trigger.focus();
+          return;
+        }
+        if (optionButtons.length === 0) return;
+        const currentIdx = optionButtons.indexOf(document.activeElement as HTMLButtonElement);
+        if (ev.key === "ArrowDown") {
+          ev.preventDefault();
+          const nextIdx = currentIdx < 0 ? 0 : (currentIdx + 1) % optionButtons.length;
+          optionButtons[nextIdx]?.focus();
+        } else if (ev.key === "ArrowUp") {
+          ev.preventDefault();
+          const prevIdx = currentIdx <= 0 ? optionButtons.length - 1 : currentIdx - 1;
+          optionButtons[prevIdx]?.focus();
+        } else if (ev.key === "Home") {
+          ev.preventDefault();
+          optionButtons[0]?.focus();
+        } else if (ev.key === "End") {
+          ev.preventDefault();
+          optionButtons[optionButtons.length - 1]?.focus();
         }
       };
       const onScrollOrResize = (ev: Event) => {
@@ -138,10 +163,21 @@ export function enhanceSelects(container: HTMLElement): void {
 
     trigger.addEventListener("click", (e) => {
       e.stopPropagation();
+      if (select.disabled) return;
       if (wrapper.classList.contains("is-open")) {
         closeActiveMenu();
       } else {
         openMenu();
+      }
+    });
+
+    trigger.addEventListener("keydown", (e) => {
+      if (select.disabled) return;
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        if (!wrapper.classList.contains("is-open")) {
+          openMenu();
+        }
       }
     });
   });

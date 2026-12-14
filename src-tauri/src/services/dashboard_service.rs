@@ -70,6 +70,7 @@ mod tests {
                 status: Some("all".to_string()),
                 level: Some("all".to_string()),
                 question_count: 3,
+                difficulty: None,
             },
         )
         .await

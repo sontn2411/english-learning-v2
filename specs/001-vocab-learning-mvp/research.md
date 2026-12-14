@@ -57,3 +57,12 @@
 - **Alternatives considered**:
   - *Gọi 1 request AI riêng cho từng từ*: Chậm và dễ chạm giới hạn tốc độ của Gemini API khi nhập 20–30 từ.
   - *Gửi cả 30+ từ trong 1 prompt*: Nguy cơ vượt giới hạn output tokens dẫn đến cắt cụt JSON.
+
+## 7. Độ Khó Bài Luyện Tập (`FR-019`)
+
+- **Decision**:
+  - Lưu trường `difficulty` (`'easy' | 'medium' | 'hard'`, mặc định `'easy'`) vào bảng `practice_quizzes` (migration idempotent thêm cột nếu chưa có trên SQLite/Turso).
+  - **Mức `medium` / `hard` ở chế độ Hệ thống**: `build_distractor_options` ưu tiên chọn đáp án nhiễu cùng `part_of_speech` với từ mục tiêu trước khi bổ sung từ nhóm khác; riêng mức `hard` ở dạng `mixed` tăng tỷ trọng câu gõ chữ (`fill_blank`, `vi_to_en`).
+  - **Mức `medium` / `hard` ở chế độ AI**: truyền hướng dẫn độ khó vào prompt (`medium`: ngữ cảnh B1–B2; `hard`: câu ghép/bẫy ngữ cảnh B2–C1).
+  - **Luật làm bài ở mức `hard` trên UI**: tối đa `1` lần thử lại (lần sai thứ 2 sẽ chốt `isCorrect = false`, hiển thị đáp án đúng + giải thích, lưu xuống `submit_practice_answer` mà không cộng/trừ `mastery_level`) và không hiển thị `hintVi`.
+- **Rationale**: Nâng thử thách thực chất ở cả chất lượng câu hỏi lẫn luật chơi mà vẫn giữ an toàn dữ liệu và tương thích ngược với các bài luyện tập cũ.

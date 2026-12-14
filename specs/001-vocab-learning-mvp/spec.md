@@ -24,6 +24,19 @@
 - Q: Gán chủ đề khi bấm **Lưu toàn bộ** như thế nào? → A: AI tự động phân loại và gợi ý chủ đề phù hợp cho từng từ (ưu tiên chọn chủ đề sẵn có trong kho; nếu không khớp chủ đề nào, AI được phép đề xuất tên chủ đề mới bằng tiếng Việt ngắn gọn 1–3 từ), người học có thể chỉnh lại trước khi bấm **Lưu toàn bộ**.
 - Q: Thời điểm nào chủ đề mới do AI đề xuất được tạo vào cơ sở dữ liệu? → A: Chỉ hiển thị nhãn gợi ý ở bước tra cứu và **chỉ thực sự tạo chủ đề mới vào database khi người dùng bấm Lưu / Lưu toàn bộ** (kèm kiểm tra chống trùng không phân biệt hoa/thường).
 
+### Phiên 2026-12-14 (Mở rộng dạng câu hỏi Luyện tập)
+- Q: Ngoài việc hiển thị đủ 5 dạng sẵn có lên giao diện, bổ sung thêm dạng câu hỏi nào? → A: Mở đủ 5 dạng sẵn có (`multiple_choice`, `fill_blank`, `guess_meaning`, `en_to_vi`, `vi_to_en`) và bổ sung 2 dạng mới: **Nghe phát âm (`listening`)** và **Đồng nghĩa / Trái nghĩa (`synonym_antonym`)**, cùng chế độ **Tổng hợp (`mixed`)**.
+- Q: Dạng Nghe phát âm hoạt động như thế nào? → A: Phát âm trực tiếp từ tiếng Anh qua Web Speech (`en-US`) kèm nút **Nghe lại**, trả lời bằng trắc nghiệm 4 lựa chọn (100% offline ở chế độ Hệ thống).
+- Q: Ở chế độ Hệ thống, nếu từ thiếu `synonyms`/`antonyms` cho dạng Đồng nghĩa / Trái nghĩa thì xử lý thế nào? → A: Tự động chuyển câu đó sang dạng **Trắc nghiệm chọn nghĩa** (nhất quán với `FR-009`).
+- Q: Nút/nội dung Gợi ý (Hint) trong Luyện tập hoạt động thế nào? → A: Mỗi câu hỏi chỉ có **1 gợi ý duy nhất** (không trừ điểm) và **chỉ tự động hiển thị khi người học trả lời sai** để hỗ trợ lần thử lại.
+- Q: Khi chọn sai trong Luyện tập và chấm điểm ghi nhớ từ vựng hoạt động thế nào? → A: Chọn sai sẽ khóa lựa chọn vừa sai và cho phép chọn/nhập lại (không lộ đáp án đúng ngay); trả lời đúng cộng `+1` điểm ghi nhớ (`0 → 3`), đủ `3` điểm tự động chuyển sang `Đã thuộc`, và khi tạo đề mới ưu tiên từ chưa thuộc + ít xuất hiện nhất.
+- Q: Kho từ vựng tối ưu hiển thị và thao tác nhanh thế nào? → A: Tải danh sách theo dạng cuộn tải thêm (`Infinite Scroll` 25 từ/lượt), hiển thị điểm `0/3..3/3` và có nút thao tác nhanh **Học thuộc** / **Học lại** ngay trên màn hình Chi tiết từ vựng. Menu **Ôn tập** tạm thời vô hiệu hóa để phát triển sau.
+
+### Phiên 2026-12-14 (Độ khó bài luyện tập)
+- Q: Tăng độ khó bài luyện tập theo cơ chế nào? → A: Thêm tùy chọn **Độ khó** (`Dễ` / `Trung bình` / `Khó`) trên màn hình Tạo bài luyện tập: `Dễ` giữ cơ chế thân thiện; `Trung bình` lọc đáp án nhiễu cùng loại từ và AI tạo ngữ cảnh B1–B2; `Khó` ưu tiên câu gõ chữ tiếng Anh / bẫy ngữ cảnh B2–C1.
+- Q: Luật làm bài ở mức Khó hoạt động thế nào? → A: Cho tối đa **1 lần thử lại** (sai lần 2 sẽ chốt sai, hiện đáp án đúng để học và sang câu tiếp), **không hiển thị gợi ý**, không giới hạn thời gian.
+- Q: Khi chốt sai ở mức Khó thì điểm ghi nhớ của từ vựng xử lý thế nào? → A: Giữ nguyên `mastery_level` hiện tại (không cộng nhưng không trừ điểm).
+
 ## Kịch Bản Người Dùng & Kiểm Thử *(bắt buộc)*
 
 ### Câu Chuyện Người Dùng 1 - Tra Cứu Từ Điển Tiếng Anh Bằng AI (Ưu tiên: P1)
@@ -63,11 +76,11 @@ Từ kết quả tra cứu (hoặc tự nhập), người học lưu từ vựng
 
 ### Câu Chuyện Người Dùng 3 - Luyện Tập Từ Vựng Đa Dạng (Hệ Thống Ngẫu Nhiên & AI Tạo) (Ưu tiên: P3)
 
-Người học chọn luyện tập các từ trong kho cá nhân thông qua 5 dạng bài tập tương tác (trắc nghiệm chọn nghĩa, điền từ vào chỗ trống, đoán nghĩa từ, dịch Anh–Việt, dịch Việt–Anh) và chế độ Tổng hợp. Màn hình Tạo bài luyện tập chia làm 2 tab:
+Người học chọn luyện tập các từ trong kho cá nhân thông qua 7 dạng bài tập tương tác (trắc nghiệm chọn nghĩa, điền từ vào chỗ trống, đoán nghĩa từ, dịch Anh–Việt, dịch Việt–Anh, nghe phát âm, đồng nghĩa/trái nghĩa) và chế độ Tổng hợp. Màn hình Tạo bài luyện tập chia làm 2 tab:
 - **Hệ thống tạo ngẫu nhiên** (mở mặc định): Lọc từ theo Dạng bài tập, Chủ đề, Trạng thái từ (`Tất cả`, `Mới lưu`, `Đang học`, `Đã thuộc`), Trình độ (`Tất cả`, `A1`–`C2`) và Số câu hỏi để sinh đề tức thì từ dữ liệu cục bộ mà không cần gọi AI.
 - **AI tạo**: Chọn Dạng bài tập, Chủ đề và Số câu hỏi để AI sinh bộ câu hỏi ngữ cảnh tự nhiên.
 
-Sau mỗi câu trả lời, hệ thống hiển thị ngay đáp án đúng và giải thích ngắn gọn bằng tiếng Việt; đồng thời ghi nhận rõ nguồn tạo (**Hệ thống** hoặc **AI**) trong lịch sử luyện tập và thông tin bài làm.
+Khi trả lời đúng, hệ thống hiển thị giải thích ngắn gọn bằng tiếng Việt và cộng `+1` điểm ghi nhớ cho từ (`0 → 3`, đủ `3` điểm tự động thành `Đã thuộc`); khi trả lời sai, hệ thống giữ nguyên câu hỏi để người học thử lại kèm gợi ý (`hint`) duy nhất. Hệ thống cũng ghi nhận rõ nguồn tạo (**Hệ thống** hoặc **AI**) và ưu tiên chọn từ chưa thuộc, ít xuất hiện nhất để hạn chế lặp từ.
 
 **Lý do ưu tiên**: Luyện tập chủ động giúp người học trình độ A1–A2 chuyển từ việc "nhận biết mặt chữ" sang "nhớ và sử dụng được từ", đồng thời chế độ Hệ thống tạo ngẫu nhiên đảm bảo học tập nhanh chóng, miễn phí và hoạt động ổn định cả khi không có mạng hoặc chưa cấu hình khóa AI.
 
@@ -81,7 +94,7 @@ Sau mỗi câu trả lời, hệ thống hiển thị ngay đáp án đúng và 
 4. **Giả sử** người học chuyển sang tab **AI tạo** với dịch vụ AI đã cấu hình hợp lệ và kho có ít nhất 3 từ phù hợp, **Khi** bấm bắt đầu, **Thì** hệ thống gọi AI sinh bộ câu hỏi phù hợp trình độ A1–A2 và chuyển sang màn hình làm bài từng bước.
 5. **Giả sử** khóa truy cập AI chưa cấu hình hoặc quá trình gọi AI gặp lỗi/hết thời gian chờ ở tab **AI tạo**, **Khi** bấm bắt đầu, **Thì** hệ thống giữ nguyên ở màn hình Tạo bài luyện tập, hiển thị **thông báo lỗi** tiếng Việt rõ ràng và không âm thầm chuyển sang chế độ tạo ngẫu nhiên.
 6. **Giả sử** bộ lọc hoặc kho từ vựng có ít hơn 3 từ phù hợp ở bất kỳ chế độ nào, **Khi** bấm bắt đầu luyện tập, **Thì** hệ thống hiển thị **thông báo lỗi** tiếng Việt nêu rõ số lượng từ hiện có và yêu cầu tối thiểu 3 từ.
-7. **Giả sử** người học trả lời một câu hỏi (đúng hoặc sai) ở bất kỳ chế độ nào, **Khi** gửi đáp án, **Thì** hệ thống hiển thị kết quả tức thì kèm đáp án chuẩn và giải thích rõ ràng bằng tiếng Việt.
+7. **Giả sử** người học trả lời một câu hỏi ở bất kỳ chế độ nào, **Khi** chọn/gõ sai thì hệ thống khóa lựa chọn sai, hiện gợi ý (`hint`) và cho thử lại; **Khi** trả lời đúng thì hiển thị lời giải thích tiếng Việt và cộng `+1` điểm ghi nhớ cho từ đó (đủ `3` điểm tự động chuyển `Đã thuộc`).
 8. **Giả sử** người học đã hoàn thành hoặc tạo bài từ tab Hệ thống hoặc tab AI, **Khi** xem **Lịch sử luyện tập** hoặc thông tin bài làm, **Thì** bài luyện tập thể hiện rõ nguồn tạo (**Hệ thống** hoặc **AI**).
 
 ---
@@ -142,17 +155,19 @@ Khi truy cập màn hình tổng quan (Dashboard), người học nhìn thấy n
 
 **Nhóm 2: Quản lý từ vựng cá nhân**
 - **FR-004**: Người học PHẢI có thể lưu từ vựng từ kết quả tra cứu (hoặc thêm thủ công) vào kho từ vựng cá nhân, đồng thời ngăn chặn lưu trùng lặp cùng một từ.
-- **FR-005**: Hệ thống PHẢI hiển thị danh sách từ đã lưu và hỗ trợ tìm kiếm theo từ khóa cũng như lọc theo chủ đề, trình độ CEFR và trạng thái ghi nhớ.
-- **FR-006**: Người học PHẢI có thể phân loại từ theo chủ đề, thêm/chỉnh sửa ghi chú cá nhân và cập nhật trạng thái ghi nhớ (Mới lưu, Đang học, Đã thuộc).
+- **FR-005**: Hệ thống PHẢI hiển thị danh sách từ đã lưu theo cơ chế cuộn tải thêm (`Infinite Scroll`, `25` từ/lượt), hiển thị điểm ghi nhớ (`0/3`–`3/3`) và hỗ trợ tìm kiếm theo từ khóa cũng như lọc theo chủ đề, trình độ CEFR và trạng thái ghi nhớ.
+- **FR-006**: Người học PHẢI có thể phân loại từ theo chủ đề, thêm/chỉnh sửa ghi chú cá nhân, bật form chỉnh sửa khi cần và thao tác nhanh bằng nút **Học thuộc** / **Học lại** để cập nhật trạng thái ghi nhớ (`Mới lưu`, `Đang học`, `Đã thuộc`).
 
 **Nhóm 3: Luyện tập từ vựng (Hệ thống ngẫu nhiên & AI tạo)**
-- **FR-007**: Giao diện Tạo bài luyện tập PHẢI cung cấp 2 tab riêng biệt: **Hệ thống tạo ngẫu nhiên** (mặc định khi mở màn hình) và **AI tạo**, hỗ trợ 5 dạng bài (trắc nghiệm chọn nghĩa, điền từ vào chỗ trống, đoán nghĩa từ, dịch Anh–Việt, dịch Việt–Anh) cùng chế độ **Tổng hợp**.
-- **FR-008**: Tab **Hệ thống tạo ngẫu nhiên** PHẢI hỗ trợ lọc theo Dạng bài tập, Chủ đề, Trạng thái từ (`Tất cả`, `Mới lưu`, `Đang học`, `Đã thuộc`), Trình độ (`Tất cả`, `A1`–`C2`) và Số câu hỏi; đồng thời sinh câu hỏi hoàn toàn từ dữ liệu từ vựng cục bộ mà không gọi dịch vụ AI bên ngoài.
-- **FR-009**: Trong chế độ **Hệ thống tạo ngẫu nhiên**, khi sinh câu hỏi **Điền từ vào chỗ trống**, hệ thống PHẢI ưu tiên đục lỗ từ khóa trong câu ví dụ có sẵn của từ vựng; nếu từ vựng không có câu ví dụ chứa từ khóa phù hợp, hệ thống PHẢI tự động chuyển câu đó sang dạng **Trắc nghiệm chọn nghĩa**.
+- **FR-007**: Giao diện Tạo bài luyện tập PHẢI cung cấp 2 tab/nguồn riêng biệt: **Hệ thống tạo ngẫu nhiên** (mặc định) và **AI tạo**, hiển thị đầy đủ 7 dạng bài (trắc nghiệm chọn nghĩa, điền từ vào chỗ trống, đoán nghĩa từ định nghĩa, dịch Anh–Việt dạng 4 lựa chọn, dịch Việt–Anh, nghe phát âm, đồng nghĩa/trái nghĩa) cùng chế độ **Tổng hợp**.
+- **FR-008**: Tab **Hệ thống tạo ngẫu nhiên** PHẢI hỗ trợ lọc theo Dạng bài tập, Chủ đề, Trạng thái từ (`Tất cả`, `Mới lưu`, `Đang học`, `Đã thuộc`), Trình độ (`Tất cả`, `A1`–`C2`) và Số câu hỏi; đồng thời sinh câu hỏi hoàn toàn từ dữ liệu từ vựng cục bộ mà không gọi dịch vụ AI bên ngoài (dạng **Nghe phát âm** phát trực tiếp qua Web Speech `en-US` kèm nút Nghe lại).
+- **FR-009**: Trong chế độ **Hệ thống tạo ngẫu nhiên**, khi sinh câu hỏi **Điền từ vào chỗ trống**, hệ thống PHẢI ưu tiên đục lỗ từ khóa trong câu ví dụ có sẵn của từ vựng; nếu từ vựng không có câu ví dụ chứa từ khóa phù hợp (hoặc thiếu `synonyms`/`antonyms` ở dạng **Đồng nghĩa / Trái nghĩa**), hệ thống PHẢI tự động chuyển câu đó sang dạng **Trắc nghiệm chọn nghĩa**.
 - **FR-010**: Tab **AI tạo** PHẢI gọi dịch vụ AI để sinh câu hỏi; nếu AI chưa cấu hình hoặc xảy ra lỗi, hệ thống PHẢI trả về **thông báo lỗi** tiếng Việt rõ ràng và KHÔNG tự động chuyển sang chế độ tạo ngẫu nhiên.
-- **FR-011**: Cả hai chế độ ĐỀU PHẢI kiểm tra ngưỡng tối thiểu 3 từ vựng phù hợp trước khi tạo đề (hiển thị **thông báo lỗi** tiếng Việt nếu không đủ từ), lưu và hiển thị rõ nguồn tạo (**Hệ thống** hoặc **AI**) trong lịch sử và thông tin bài làm, dùng chung luồng làm bài từng bước và hiển thị ngay đáp án đúng kèm lời giải thích ngắn gọn bằng tiếng Việt sau mỗi câu trả lời.
+- **FR-011**: Cả hai chế độ ĐỀU PHẢI kiểm tra ngưỡng tối thiểu 3 từ vựng phù hợp trước khi tạo đề (hiển thị **thông báo lỗi** tiếng Việt nếu không đủ từ), ưu tiên chọn các từ chưa thuộc và ít xuất hiện nhất trong lịch sử luyện tập, lưu rõ nguồn tạo (**Hệ thống** hoặc **AI**), cho phép thử lại khi trả lời sai (không lộ đáp án đúng ngay), hiển thị giải thích tiếng Việt khi trả lời đúng và cộng `+1` điểm ghi nhớ (`0 → 3`, đủ `3` điểm chuyển `Đã thuộc`).
+- **FR-018**: Mỗi câu hỏi luyện tập PHẢI có tối đa 1 gợi ý (`hint`) duy nhất (không trừ điểm); gợi ý này PHẢI ẩn khi mới vào câu và chỉ tự động hiển thị ngay khi người học trả lời sai để hỗ trợ lần chọn/nhập lại.
+- **FR-019**: Màn hình Tạo bài luyện tập PHẢI hỗ trợ chọn **Độ khó** (`easy` Dễ, `medium` Trung bình, `hard` Khó): ở mức `medium`/`hard`, chế độ Hệ thống ưu tiên đáp án nhiễu cùng loại từ (`part_of_speech`), chế độ AI sinh ngữ cảnh nâng cao (B1–C1); riêng mức `hard` giới hạn tối đa `1` lần thử lại (sai lần 2 chốt sai và giữ nguyên `mastery_level`) và ẩn gợi ý (`hint`).
 
-**Nhóm 4: Ôn tập từ vựng**
+**Nhóm 4: Ôn tập từ vựng** *(Menu Ôn tập tạm thời vô hiệu hóa trên giao diện để phát triển hoàn thiện ở giai đoạn sau)*
 - **FR-012**: Hệ thống PHẢI tự động tính toán và lên lịch ôn tập tiếp theo cho từng từ dựa trên kết quả trả lời của người học.
 - **FR-013**: Hệ thống PHẢI theo dõi mức độ ghi nhớ (bao gồm số lần đúng/sai) của từng từ và ưu tiên hiển thị những từ thường trả lời sai lên trước trong các phiên ôn tập.
 

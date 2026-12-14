@@ -142,7 +142,7 @@ export function mountDictionaryPage(root: HTMLElement): void {
                     <span class="ipa-text dict-ipa">${escapeHtml(e.ipa)}</span>
                     <span class="dict-badge">${escapeHtml(e.partOfSpeech)}</span>
                     <span class="dict-badge dict-badge-level">${escapeHtml(e.level)}</span>
-                    <button type="button" class="dict-chip-btn dict-batch-speak-btn" data-word="${escapeHtml(e.word)}">🔊</button>
+                    <button type="button" class="dict-chip-btn dict-batch-speak-btn" data-word="${escapeHtml(e.word)}" aria-label="Phát âm ${escapeHtml(e.word)}">🔊</button>
                   </div>
                   <div class="dict-batch-meaning">${escapeHtml(e.meaningVi)}</div>
                   ${firstEx ? `<div class="dict-example-vi">${escapeHtml(firstEx.en)} — ${escapeHtml(firstEx.vi)}</div>` : ""}
@@ -184,7 +184,7 @@ export function mountDictionaryPage(root: HTMLElement): void {
     const searchCardHtml =
       mode === "single"
         ? `
-          <form id="dict-search-form" class="dict-search-form">
+          <form id="dict-search-form" class="dict-search-form" autocomplete="off">
             <input
               id="dict-search-input"
               class="dict-input"
@@ -408,6 +408,7 @@ export function mountDictionaryPage(root: HTMLElement): void {
       void file.text().then((content) => {
         batchText = batchText.trim() ? `${batchText.trim()}\n${content}` : content;
         errorMsg = "";
+        fileInput.value = "";
         render();
       });
     });

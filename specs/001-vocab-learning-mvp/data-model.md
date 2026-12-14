@@ -48,6 +48,7 @@
 | `filter_status` | `TEXT` | `NULL` | Bộ lọc trạng thái nguồn (`all`/`new`/`learning`/`mastered`) |
 | `filter_level` | `TEXT` | `NULL` | Bộ lọc trình độ nguồn (`all`/`A1`–`C2`) |
 | `question_count` | `INTEGER` | `NOT NULL` | Số lượng câu hỏi thực tế trong bài |
+| `difficulty` | `TEXT` | `NOT NULL DEFAULT 'easy' CHECK(difficulty IN ('easy','medium','hard'))` | Độ khó bài luyện tập (`Dễ`, `Trung bình`, `Khó`) |
 | `created_at` | `TEXT` | `NOT NULL` | Thời điểm tạo |
 
 ### 1.4. `practice_questions` (Câu hỏi trong bài luyện tập)

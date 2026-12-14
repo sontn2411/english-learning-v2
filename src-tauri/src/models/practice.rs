@@ -9,6 +9,8 @@ pub struct CreatePracticeQuizRequest {
     pub status: Option<String>,
     pub level: Option<String>,
     pub question_count: usize,
+    #[serde(default)]
+    pub difficulty: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -23,6 +25,7 @@ pub struct PracticeQuestionDto {
     pub is_correct: Option<bool>,
     pub correct_answer: Option<String>,
     pub explanation_vi: Option<String>,
+    pub hint_vi: Option<String>,
     pub order_index: i64,
 }
 
@@ -34,6 +37,7 @@ pub struct PracticeQuizDetailDto {
     pub generation_mode: String,
     pub question_type: String,
     pub question_count: usize,
+    pub difficulty: String,
     pub created_at: String,
     pub questions: Vec<PracticeQuestionDto>,
 }

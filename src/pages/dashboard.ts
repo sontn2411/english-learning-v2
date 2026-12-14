@@ -2,7 +2,7 @@ import "../styles/dashboard.css";
 import { callCommand } from "../api/tauriClient";
 import { withGlobalLoading } from "../utils/loading";
 import { escapeHtml } from "../utils/sanitize";
-import type { PageId } from "../main";
+import { isPageDisabled, type PageId } from "../main";
 
 interface LearningHistoryDto {
   activityDate: string;
@@ -203,6 +203,7 @@ export function mountDashboardPage(
   root: HTMLElement,
   navigateTo: (page: PageId) => void,
 ): void {
+  const reviewDisabled = isPageDisabled("review");
   const render = (data: DashboardSummaryDto, loading: boolean) => {
     const copy = loading
       ? {
@@ -301,8 +302,13 @@ export function mountDashboardPage(
                 <span class="stat-label">Cần ôn hôm nay</span>
               </div>
               <div class="stat-value">${data.dueReviewCount}</div>
-              <button type="button" id="btn-stat-review" class="fantasy-btn stat-cta">
-                ${data.dueReviewCount > 0 ? "Ôn tập ngay" : "Mở Ôn tập"}
+              <button
+                type="button"
+                id="btn-stat-review"
+                class="fantasy-btn stat-cta"
+                ${reviewDisabled ? 'disabled title="Tính năng Ôn tập đang phát triển"' : ""}
+              >
+                ${reviewDisabled ? "Đang phát triển" : data.dueReviewCount > 0 ? "Ôn tập ngay" : "Mở Ôn tập"}
               </button>
             </article>
           </section>

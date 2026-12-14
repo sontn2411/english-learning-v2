@@ -25,6 +25,7 @@ pub async fn insert_practice_quiz(
     filter_topic_id: Option<i64>,
     filter_status: Option<&str>,
     filter_level: Option<&str>,
+    difficulty: &str,
     questions: &[NewPracticeQuestionRow],
 ) -> AppResult<i64> {
     let conn = db.connect().await?;
@@ -32,8 +33,8 @@ pub async fn insert_practice_quiz(
     conn.execute(
         "INSERT INTO practice_quizzes (
             title, generation_mode, question_type, filter_topic_id,
-            filter_status, filter_level, question_count, created_at
-         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+            filter_status, filter_level, question_count, difficulty, created_at
+         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
         params![
             title,
             generation_mode,
@@ -42,6 +43,7 @@ pub async fn insert_practice_quiz(
             filter_status,
             filter_level,
             questions.len() as i64,
+            difficulty,
             now.clone()
         ],
     )
@@ -83,7 +85,7 @@ pub async fn get_practice_quiz(db: &Database, quiz_id: i64) -> AppResult<Practic
     let conn = db.connect().await?;
     let mut quiz_rows = conn
         .query(
-            "SELECT id, title, generation_mode, question_type, question_count, created_at
+            "SELECT id, title, generation_mode, question_type, question_count, difficulty, created_at
              FROM practice_quizzes WHERE id = ?1",
             params![quiz_id],
         )
@@ -95,11 +97,13 @@ pub async fn get_practice_quiz(db: &Database, quiz_id: i64) -> AppResult<Practic
 
     let mut q_rows = conn
         .query(
-            "SELECT id, vocabulary_id, question_type, prompt, options_json,
-                    user_answer, is_correct, correct_answer, explanation_vi, order_index
-             FROM practice_questions
-             WHERE quiz_id = ?1
-             ORDER BY order_index ASC",
+            "SELECT pq.id, pq.vocabulary_id, pq.question_type, pq.prompt, pq.options_json,
+                    pq.user_answer, pq.is_correct, pq.correct_answer, pq.explanation_vi, pq.order_index,
+                    v.part_of_speech, v.ipa, v.definition_en
+             FROM practice_questions pq
+             LEFT JOIN vocabularies v ON v.id = pq.vocabulary_id
+             WHERE pq.quiz_id = ?1
+             ORDER BY pq.order_index ASC",
             params![quiz_id],
         )
         .await?;
@@ -108,22 +112,35 @@ pub async fn get_practice_quiz(db: &Database, quiz_id: i64) -> AppResult<Practic
     while let Some(row) = q_rows.next().await? {
         let options_raw: String = row.get(4)?;
         let options: Vec<String> = serde_json::from_str(&options_raw).unwrap_or_default();
+        let question_type: String = row.get(2)?;
         let user_answer: Option<String> = row.get(5)?;
         let is_correct_int: Option<i64> = row.get(6)?;
         let is_correct = is_correct_int.map(|v| v != 0);
         let correct_ans: String = row.get(7)?;
         let explanation: String = row.get(8)?;
+        let pos: Option<String> = row.get(10)?;
+        let ipa: Option<String> = row.get(11)?;
+        let def_en: Option<String> = row.get(12)?;
+
+        let hint_vi = build_question_hint(
+            &question_type,
+            &correct_ans,
+            pos.as_deref(),
+            ipa.as_deref(),
+            def_en.as_deref(),
+        );
 
         questions.push(PracticeQuestionDto {
             id: row.get(0)?,
             vocabulary_id: row.get(1)?,
-            question_type: row.get(2)?,
+            question_type,
             prompt: row.get(3)?,
             options,
             user_answer,
             is_correct,
             correct_answer: Some(correct_ans),
             explanation_vi: Some(explanation),
+            hint_vi: Some(hint_vi),
             order_index: row.get(9)?,
         });
     }
@@ -134,9 +151,56 @@ pub async fn get_practice_quiz(db: &Database, quiz_id: i64) -> AppResult<Practic
         generation_mode: quiz_row.get(2)?,
         question_type: quiz_row.get(3)?,
         question_count: quiz_row.get::<i64>(4)? as usize,
-        created_at: quiz_row.get(5)?,
+        difficulty: quiz_row.get(5)?,
+        created_at: quiz_row.get(6)?,
         questions,
     })
+}
+
+fn build_question_hint(
+    question_type: &str,
+    correct_answer: &str,
+    part_of_speech: Option<&str>,
+    ipa: Option<&str>,
+    definition_en: Option<&str>,
+) -> String {
+    let trimmed = correct_answer.trim();
+    let first_char = trimmed.chars().next().unwrap_or('?');
+    let char_count = trimmed.chars().count();
+    let meta = match (part_of_speech, ipa) {
+        (Some(p), Some(i)) if !p.trim().is_empty() && !i.trim().is_empty() => {
+            format!(" ({}, {})", p.trim(), i.trim())
+        }
+        (Some(p), _) if !p.trim().is_empty() => format!(" ({})", p.trim()),
+        _ => String::new(),
+    };
+
+    if matches!(question_type, "fill_blank" | "vi_to_en") {
+        return format!(
+            "Bắt đầu bằng \"{}\", gồm {} ký tự{}.",
+            first_char, char_count, meta
+        );
+    }
+
+    if question_type != "guess_meaning" {
+        if let Some(def) = definition_en.map(str::trim).filter(|s| !s.is_empty()) {
+            return if meta.is_empty() {
+                format!("Định nghĩa: \"{}\".", def)
+            } else {
+                format!("Loại từ{} — \"{}\".", meta, def)
+            };
+        }
+    }
+
+    format!(
+        "Đáp án bắt đầu bằng \"{}\"{}.",
+        first_char,
+        if meta.is_empty() {
+            format!(" (dài {} ký tự)", char_count)
+        } else {
+            meta
+        }
+    )
 }
 
 pub async fn submit_practice_answer(
@@ -148,7 +212,7 @@ pub async fn submit_practice_answer(
     let conn = db.connect().await?;
     let mut rows = conn
         .query(
-            "SELECT correct_answer, explanation_vi, user_answer
+            "SELECT correct_answer, explanation_vi, user_answer, vocabulary_id
              FROM practice_questions
              WHERE id = ?1 AND quiz_id = ?2",
             params![question_id, quiz_id],
@@ -162,6 +226,7 @@ pub async fn submit_practice_answer(
     let correct_answer: String = row.get(0)?;
     let explanation_vi: String = row.get(1)?;
     let existing_answer: Option<String> = row.get(2)?;
+    let vocabulary_id: Option<i64> = row.get(3)?;
 
     let trimmed_user = user_answer.trim();
     let is_correct = trimmed_user.eq_ignore_ascii_case(correct_answer.trim());
@@ -172,6 +237,27 @@ pub async fn submit_practice_answer(
             params![trimmed_user, if is_correct { 1 } else { 0 }, question_id],
         )
         .await?;
+
+        if is_correct {
+            if let Some(vocab_id) = vocabulary_id {
+                let now_vocab = Utc::now().to_rfc3339();
+                conn.execute(
+                    "UPDATE vocabularies
+                     SET mastery_level = MIN(3, mastery_level + 1),
+                         correct_count = correct_count + 1,
+                         consecutive_correct = consecutive_correct + 1,
+                         status = CASE
+                           WHEN mastery_level + 1 >= 3 THEN 'mastered'
+                           WHEN status = 'new' THEN 'learning'
+                           ELSE status
+                         END,
+                         updated_at = ?1
+                     WHERE id = ?2",
+                    params![now_vocab, vocab_id],
+                )
+                .await?;
+            }
+        }
     }
 
     let remaining: i64 = conn

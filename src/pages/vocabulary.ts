@@ -35,10 +35,11 @@ interface VocabularyDto {
   masteryLevel: number;
 }
 
-function statusLabel(status: string): { text: string; cls: string } {
-  if (status === "mastered") return { text: "Đã thuộc", cls: "status-mastered" };
-  if (status === "learning") return { text: "Đang học", cls: "status-learning" };
-  return { text: "Mới lưu", cls: "status-new" };
+function statusLabel(status: string, masteryLevel: number): { text: string; cls: string } {
+  const score = Math.max(0, Math.min(3, masteryLevel));
+  if (status === "mastered") return { text: `Đã thuộc ${score}/3`, cls: "status-mastered" };
+  if (status === "learning") return { text: `Đang học ${score}/3`, cls: "status-learning" };
+  return { text: `Mới lưu ${score}/3`, cls: "status-new" };
 }
 
 function speakWord(word: string): void {
@@ -65,6 +66,7 @@ export function mountVocabularyPage(root: HTMLElement): void {
   let statusFilter = "";
   let levelFilter = "";
   let feedback = "";
+  let errorMsg = "";
   let isEditing = false;
 
   const buildFilter = (offset: number) => ({
@@ -79,28 +81,33 @@ export function mountVocabularyPage(root: HTMLElement): void {
   const loadData = async (loadingMsg: string, refreshTopics = false) => {
     savedListScrollTop = 0;
     await withGlobalLoading(async () => {
-      const vocabPromise = callCommand<VocabularyDto[]>("list_vocabularies", {
-        filter: buildFilter(0),
-      });
-      if (!topicsLoaded || refreshTopics) {
-        const [topicRows, vocabRows] = await Promise.all([
-          callCommand<TopicDto[]>("list_topics"),
-          vocabPromise,
-        ]);
-        topics = topicRows;
-        topicsLoaded = true;
-        hasMore = vocabRows.length > PAGE_SIZE;
-        items = hasMore ? vocabRows.slice(0, PAGE_SIZE) : vocabRows;
-      } else {
-        const vocabRows = await vocabPromise;
-        hasMore = vocabRows.length > PAGE_SIZE;
-        items = hasMore ? vocabRows.slice(0, PAGE_SIZE) : vocabRows;
-      }
+      try {
+        const vocabPromise = callCommand<VocabularyDto[]>("list_vocabularies", {
+          filter: buildFilter(0),
+        });
+        if (!topicsLoaded || refreshTopics) {
+          const [topicRows, vocabRows] = await Promise.all([
+            callCommand<TopicDto[]>("list_topics"),
+            vocabPromise,
+          ]);
+          topics = topicRows;
+          topicsLoaded = true;
+          hasMore = vocabRows.length > PAGE_SIZE;
+          items = hasMore ? vocabRows.slice(0, PAGE_SIZE) : vocabRows;
+        } else {
+          const vocabRows = await vocabPromise;
+          hasMore = vocabRows.length > PAGE_SIZE;
+          items = hasMore ? vocabRows.slice(0, PAGE_SIZE) : vocabRows;
+        }
 
-      if (items.length > 0 && !items.some((v) => v.id === selectedId)) {
-        selectedId = items[0].id;
-      } else if (items.length === 0) {
-        selectedId = null;
+        if (items.length > 0 && !items.some((v) => v.id === selectedId)) {
+          selectedId = items[0].id;
+        } else if (items.length === 0) {
+          selectedId = null;
+        }
+        errorMsg = "";
+      } catch (err) {
+        errorMsg = err instanceof Error ? err.message : String(err);
       }
       if (root.isConnected) render();
     }, loadingMsg);
@@ -142,7 +149,7 @@ export function mountVocabularyPage(root: HTMLElement): void {
           </div>
           ${items
             .map((v) => {
-              const st = statusLabel(v.status);
+              const st = statusLabel(v.status, v.masteryLevel);
               return `
                 <button type="button" class="vocab-item ${v.id === selectedId ? "is-selected" : ""}" data-id="${v.id}">
                   <div class="vocab-item-left">
@@ -173,11 +180,12 @@ export function mountVocabularyPage(root: HTMLElement): void {
         <div class="vocab-panel-head">
           <div>
             <h3 class="vocab-panel-title">${escapeHtml(selected.word)}</h3>
-            <span class="ipa-text" style="font-size:14px;color:#5c402e;">${escapeHtml(selected.ipa)} • ${escapeHtml(selected.partOfSpeech)} • ${escapeHtml(selected.level)}</span>
+            <span class="ipa-text" style="font-size:14px;color:#5c402e;">${escapeHtml(selected.ipa)} • ${escapeHtml(selected.partOfSpeech)} • ${escapeHtml(selected.level)} • Điểm: ${Math.max(0, Math.min(3, selected.masteryLevel))}/3</span>
           </div>
           <button type="button" id="btn-vocab-speak" class="vocab-mini-btn">🔊 Phát âm</button>
         </div>
 
+        ${errorMsg ? `<div class="vocab-feedback is-err">${escapeHtml(errorMsg)}</div>` : ""}
         ${feedback ? `<div class="vocab-feedback">${escapeHtml(feedback)}</div>` : ""}
 
         <div class="dict-meaning-box">
@@ -260,7 +268,14 @@ export function mountVocabularyPage(root: HTMLElement): void {
 
               <div class="vocab-detail-actions" style="margin-top:auto;">
                 <button type="button" id="btn-vocab-delete" class="vocab-danger-btn">Xóa từ</button>
-                <button type="button" id="btn-vocab-edit-toggle" class="fantasy-btn">Chỉnh sửa</button>
+                <div class="vocab-detail-right-actions">
+                  ${
+                    selected.status !== "mastered"
+                      ? `<button type="button" id="btn-vocab-master" class="vocab-master-btn">✓ Học thuộc</button>`
+                      : `<button type="button" id="btn-vocab-unmaster" class="vocab-mini-btn">↺ Học lại</button>`
+                  }
+                  <button type="button" id="btn-vocab-edit-toggle" class="fantasy-btn">Chỉnh sửa</button>
+                </div>
               </div>
             `
         }
@@ -292,13 +307,13 @@ export function mountVocabularyPage(root: HTMLElement): void {
           </div>
           <div class="vocab-topics-list">${topicsListHtml}</div>
           <div class="vocab-topic-create">
-            <input id="vocab-new-topic" class="vocab-topic-input" type="text" placeholder="Tên chủ đề mới..." />
+            <input id="vocab-new-topic" class="vocab-topic-input" type="text" placeholder="Tên chủ đề mới..." autocomplete="off" />
             <button type="button" id="btn-vocab-add-topic" class="vocab-mini-btn">+ Thêm</button>
           </div>
         </article>
 
         <section class="vocab-toolbar">
-          <input id="vocab-filter-query" class="vocab-input" type="text" placeholder="Tìm kiếm từ vựng hoặc nghĩa..." value="${escapeHtml(query)}" />
+          <input id="vocab-filter-query" class="vocab-input" type="text" placeholder="Tìm kiếm từ vựng hoặc nghĩa..." value="${escapeHtml(query)}" autocomplete="off" />
           <select id="vocab-filter-level" class="vocab-select" aria-label="Lọc trình độ">
             <option value="">Tất cả trình độ</option>
             ${["A1", "A2", "B1", "B2", "C1", "C2"]
@@ -316,8 +331,9 @@ export function mountVocabularyPage(root: HTMLElement): void {
 
         <article class="vocab-list-card">
           <div class="vocab-panel-head">
-            <h3 class="vocab-panel-title">Danh sách từ (${items.length})</h3>
+            <h3 class="vocab-panel-title">Danh sách từ (${items.length}${hasMore ? "+" : ""})</h3>
           </div>
+          ${!selected && errorMsg ? `<div class="vocab-feedback is-err">${escapeHtml(errorMsg)}</div>` : ""}
           <div class="vocab-items">${listHtml}</div>
         </article>
 
@@ -362,9 +378,15 @@ export function mountVocabularyPage(root: HTMLElement): void {
       const name = input?.value.trim() ?? "";
       if (!name) return;
       void withGlobalLoading(async () => {
-        await callCommand("create_topic", { name });
-        feedback = `Đã tạo chủ đề "${name}".`;
-        await loadData("Đang cập nhật chủ đề...", true);
+        try {
+          await callCommand("create_topic", { name });
+          feedback = `Đã tạo chủ đề "${name}".`;
+          errorMsg = "";
+          await loadData("Đang cập nhật chủ đề...", true);
+        } catch (err) {
+          errorMsg = err instanceof Error ? err.message : String(err);
+          if (root.isConnected) render();
+        }
       }, "Đang tạo chủ đề...");
     });
 
@@ -405,6 +427,43 @@ export function mountVocabularyPage(root: HTMLElement): void {
       render();
     });
 
+    const quickSetStatus = (nextStatus: "mastered" | "learning", msg: string) => {
+      if (!selected) return;
+      const targetId = selected.id;
+      void withGlobalLoading(async () => {
+        try {
+          const updated = await callCommand<VocabularyDto>("update_vocabulary", {
+            input: {
+              id: targetId,
+              topicId: null,
+              clearTopic: false,
+              notes: null,
+              status: nextStatus,
+            },
+          });
+          feedback = msg;
+          errorMsg = "";
+          if (statusFilter && statusFilter !== nextStatus) {
+            await loadData("Đang cập nhật danh sách...", false);
+          } else {
+            items = items.map((it) => (it.id === updated.id ? updated : it));
+            if (root.isConnected) render();
+          }
+        } catch (err) {
+          errorMsg = err instanceof Error ? err.message : String(err);
+          if (root.isConnected) render();
+        }
+      }, "Đang cập nhật trạng thái...");
+    };
+
+    document.getElementById("btn-vocab-master")?.addEventListener("click", () => {
+      quickSetStatus("mastered", "Đã đánh dấu học thuộc (3/3).");
+    });
+
+    document.getElementById("btn-vocab-unmaster")?.addEventListener("click", () => {
+      quickSetStatus("learning", "Đã chuyển về trạng thái Đang học.");
+    });
+
     document.getElementById("btn-vocab-edit-cancel")?.addEventListener("click", () => {
       isEditing = false;
       render();
@@ -417,28 +476,40 @@ export function mountVocabularyPage(root: HTMLElement): void {
       const notesVal = (document.getElementById("vocab-edit-notes") as HTMLTextAreaElement | null)?.value ?? "";
 
       void withGlobalLoading(async () => {
-        await callCommand("update_vocabulary", {
-          input: {
-            id: selected.id,
-            topicId: topicVal ? Number(topicVal) : null,
-            clearTopic: !topicVal,
-            notes: notesVal,
-            status: statusVal,
-          },
-        });
-        feedback = "Đã cập nhật từ vựng.";
-        isEditing = false;
-        await loadData("Đang tải lại danh sách...", true);
+        try {
+          await callCommand("update_vocabulary", {
+            input: {
+              id: selected.id,
+              topicId: topicVal ? Number(topicVal) : null,
+              clearTopic: !topicVal,
+              notes: notesVal,
+              status: statusVal,
+            },
+          });
+          feedback = "Đã cập nhật từ vựng.";
+          errorMsg = "";
+          isEditing = false;
+          await loadData("Đang tải lại danh sách...", true);
+        } catch (err) {
+          errorMsg = err instanceof Error ? err.message : String(err);
+          if (root.isConnected) render();
+        }
       }, "Đang lưu thay đổi...");
     });
 
     document.getElementById("btn-vocab-delete")?.addEventListener("click", () => {
       if (!selected) return;
       void withGlobalLoading(async () => {
-        await callCommand("delete_vocabulary", { id: selected.id });
-        feedback = `Đã xóa "${selected.word}".`;
-        selectedId = null;
-        await loadData("Đang tải lại danh sách...", true);
+        try {
+          await callCommand("delete_vocabulary", { id: selected.id });
+          feedback = `Đã xóa "${selected.word}".`;
+          errorMsg = "";
+          selectedId = null;
+          await loadData("Đang tải lại danh sách...", true);
+        } catch (err) {
+          errorMsg = err instanceof Error ? err.message : String(err);
+          if (root.isConnected) render();
+        }
       }, "Đang xóa từ vựng...");
     });
   };

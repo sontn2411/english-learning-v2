@@ -298,6 +298,7 @@ impl Database {
                 filter_status TEXT NULL,
                 filter_level TEXT NULL,
                 question_count INTEGER NOT NULL,
+                difficulty TEXT NOT NULL DEFAULT 'easy',
                 created_at TEXT NOT NULL
             );
 
@@ -337,6 +338,21 @@ impl Database {
             ",
         )
         .await?;
+
+        let mut pq_cols = Vec::new();
+        let mut pq_col_rows = conn.query("PRAGMA table_info(practice_quizzes)", ()).await?;
+        while let Some(row) = pq_col_rows.next().await? {
+            let col_name: String = row.get(1)?;
+            pq_cols.push(col_name);
+        }
+        if !pq_cols.iter().any(|c| c == "difficulty") {
+            let _ = conn
+                .execute(
+                    "ALTER TABLE practice_quizzes ADD COLUMN difficulty TEXT NOT NULL DEFAULT 'easy'",
+                    (),
+                )
+                .await;
+        }
 
         let now = Utc::now().to_rfc3339();
         let mut topic_cols = Vec::new();

@@ -22,6 +22,8 @@ const VALID_QUESTION_TYPES: &[&str] = &[
     "guess_meaning",
     "en_to_vi",
     "vi_to_en",
+    "listening",
+    "synonym_antonym",
     "mixed",
 ];
 
@@ -102,6 +104,7 @@ fn build_distractor_options(
     filtered_pool: &[VocabularyDto],
     all_pool: &[VocabularyDto],
     pick_meaning: bool,
+    same_pos_first: bool,
 ) -> Vec<String> {
     let correct = if pick_meaning {
         target.meaning_vi.trim().to_string()
@@ -110,7 +113,25 @@ fn build_distractor_options(
     };
 
     let mut distractors: Vec<String> = Vec::new();
-    collect_distractors(filtered_pool, target.id, &correct, pick_meaning, &mut distractors);
+    if same_pos_first {
+        let same_pos_filtered: Vec<VocabularyDto> = filtered_pool
+            .iter()
+            .filter(|v| v.part_of_speech.eq_ignore_ascii_case(&target.part_of_speech))
+            .cloned()
+            .collect();
+        collect_distractors(&same_pos_filtered, target.id, &correct, pick_meaning, &mut distractors);
+        if distractors.len() < 3 {
+            let same_pos_all: Vec<VocabularyDto> = all_pool
+                .iter()
+                .filter(|v| v.part_of_speech.eq_ignore_ascii_case(&target.part_of_speech))
+                .cloned()
+                .collect();
+            collect_distractors(&same_pos_all, target.id, &correct, pick_meaning, &mut distractors);
+        }
+    }
+    if distractors.len() < 3 {
+        collect_distractors(filtered_pool, target.id, &correct, pick_meaning, &mut distractors);
+    }
     if distractors.len() < 3 {
         collect_distractors(all_pool, target.id, &correct, pick_meaning, &mut distractors);
     }
@@ -129,20 +150,35 @@ fn build_distractor_options(
 fn build_system_question(
     target: &VocabularyDto,
     requested_type: &str,
+    difficulty: &str,
     filtered_pool: &[VocabularyDto],
     all_pool: &[VocabularyDto],
     order_index: i64,
 ) -> NewPracticeQuestionRow {
+    let same_pos_first = difficulty == "medium" || difficulty == "hard";
     let mut rng = thread_rng();
     let effective_requested = if requested_type == "mixed" {
-        let choices = [
-            "multiple_choice",
-            "fill_blank",
-            "guess_meaning",
-            "en_to_vi",
-            "vi_to_en",
-        ];
-        *choices.choose(&mut rng).unwrap_or(&"multiple_choice")
+        if difficulty == "hard" {
+            let hard_choices = [
+                "fill_blank",
+                "vi_to_en",
+                "synonym_antonym",
+                "guess_meaning",
+                "listening",
+            ];
+            *hard_choices.choose(&mut rng).unwrap_or(&"vi_to_en")
+        } else {
+            let choices = [
+                "multiple_choice",
+                "fill_blank",
+                "guess_meaning",
+                "en_to_vi",
+                "vi_to_en",
+                "listening",
+                "synonym_antonym",
+            ];
+            *choices.choose(&mut rng).unwrap_or(&"multiple_choice")
+        }
     } else {
         requested_type
     };
@@ -158,19 +194,18 @@ fn build_system_question(
             .iter()
             .find_map(|ex| blank_word_in_sentence(&ex.en, &target.word))
         {
-            let options = build_distractor_options(target, filtered_pool, all_pool, false);
             return NewPracticeQuestionRow {
                 vocabulary_id: Some(target.id),
                 question_type: "fill_blank".to_string(),
                 prompt: format!("Điền từ thích hợp vào chỗ trống:\n\"{}\"", blanked),
-                options,
+                options: Vec::new(),
                 correct_answer: target.word.clone(),
                 explanation_vi,
                 order_index,
             };
         }
         // Không có câu ví dụ phù hợp -> tự động chuyển sang Trắc nghiệm chọn nghĩa.
-        let options = build_distractor_options(target, filtered_pool, all_pool, true);
+        let options = build_distractor_options(target, filtered_pool, all_pool, true, same_pos_first);
         return NewPracticeQuestionRow {
             vocabulary_id: Some(target.id),
             question_type: "multiple_choice".to_string(),
@@ -184,7 +219,7 @@ fn build_system_question(
 
     match effective_requested {
         "guess_meaning" => {
-            let options = build_distractor_options(target, filtered_pool, all_pool, true);
+            let options = build_distractor_options(target, filtered_pool, all_pool, true, same_pos_first);
             NewPracticeQuestionRow {
                 vocabulary_id: Some(target.id),
                 question_type: "guess_meaning".to_string(),
@@ -198,15 +233,18 @@ fn build_system_question(
                 order_index,
             }
         }
-        "en_to_vi" => NewPracticeQuestionRow {
-            vocabulary_id: Some(target.id),
-            question_type: "en_to_vi".to_string(),
-            prompt: format!("Dịch từ sau sang tiếng Việt: \"{}\"", target.word),
-            options: Vec::new(),
-            correct_answer: target.meaning_vi.clone(),
-            explanation_vi,
-            order_index,
-        },
+        "en_to_vi" => {
+            let options = build_distractor_options(target, filtered_pool, all_pool, true, same_pos_first);
+            NewPracticeQuestionRow {
+                vocabulary_id: Some(target.id),
+                question_type: "en_to_vi".to_string(),
+                prompt: format!("Chọn nghĩa tiếng Việt đúng cho từ: \"{}\"", target.word),
+                options,
+                correct_answer: target.meaning_vi.clone(),
+                explanation_vi,
+                order_index,
+            }
+        }
         "vi_to_en" => NewPracticeQuestionRow {
             vocabulary_id: Some(target.id),
             question_type: "vi_to_en".to_string(),
@@ -216,8 +254,82 @@ fn build_system_question(
             explanation_vi,
             order_index,
         },
+        "listening" => {
+            let options = build_distractor_options(target, filtered_pool, all_pool, false, same_pos_first);
+            NewPracticeQuestionRow {
+                vocabulary_id: Some(target.id),
+                question_type: "listening".to_string(),
+                prompt: "Nghe phát âm và chọn từ tiếng Anh bạn vừa nghe:".to_string(),
+                options,
+                correct_answer: target.word.clone(),
+                explanation_vi,
+                order_index,
+            }
+        }
+        "synonym_antonym" => {
+            let pair = target
+                .synonyms
+                .iter()
+                .find(|s| !s.trim().is_empty())
+                .map(|s| ("ĐỒNG NGHĨA", s.trim().to_string()))
+                .or_else(|| {
+                    target
+                        .antonyms
+                        .iter()
+                        .find(|a| !a.trim().is_empty())
+                        .map(|a| ("TRÁI NGHĨA", a.trim().to_string()))
+                });
+
+            if let Some((relation_label, answer)) = pair {
+                let mut options = vec![answer.clone()];
+                let mut candidates: Vec<String> = filtered_pool
+                    .iter()
+                    .chain(all_pool.iter())
+                    .map(|v| v.word.trim().to_string())
+                    .filter(|w| {
+                        !w.is_empty()
+                            && !w.eq_ignore_ascii_case(&target.word)
+                            && !w.eq_ignore_ascii_case(&answer)
+                    })
+                    .collect();
+                candidates.shuffle(&mut rand::thread_rng());
+                for cand in candidates {
+                    if !options.iter().any(|o| o.eq_ignore_ascii_case(&cand)) {
+                        options.push(cand);
+                    }
+                    if options.len() >= 4 {
+                        break;
+                    }
+                }
+                options.shuffle(&mut rand::thread_rng());
+
+                if options.len() >= 2 {
+                    return NewPracticeQuestionRow {
+                        vocabulary_id: Some(target.id),
+                        question_type: "synonym_antonym".to_string(),
+                        prompt: format!("Từ nào {} với \"{}\"?", relation_label, target.word),
+                        options,
+                        correct_answer: answer,
+                        explanation_vi,
+                        order_index,
+                    };
+                }
+            }
+
+            // Thiếu dữ liệu đồng/trái nghĩa -> tự động chuyển sang Trắc nghiệm chọn nghĩa (FR-009).
+            let options = build_distractor_options(target, filtered_pool, all_pool, true, same_pos_first);
+            NewPracticeQuestionRow {
+                vocabulary_id: Some(target.id),
+                question_type: "multiple_choice".to_string(),
+                prompt: format!("Từ \"{}\" ({}) có nghĩa tiếng Việt là gì?", target.word, target.ipa),
+                options,
+                correct_answer: target.meaning_vi.clone(),
+                explanation_vi,
+                order_index,
+            }
+        }
         _ => {
-            let options = build_distractor_options(target, filtered_pool, all_pool, true);
+            let options = build_distractor_options(target, filtered_pool, all_pool, true, same_pos_first);
             NewPracticeQuestionRow {
                 vocabulary_id: Some(target.id),
                 question_type: "multiple_choice".to_string(),
@@ -266,8 +378,57 @@ pub async fn create_practice_quiz(
     }
 
     let count = req.question_count.clamp(1, 20).min(filtered.len());
+
+    // Xáo trộn trước để giữ tính ngẫu nhiên trong cùng nhóm ưu tiên,
+    // sau đó ưu tiên từ chưa thuộc + ít xuất hiện nhất + lâu chưa hỏi nhất.
     filtered.shuffle(&mut thread_rng());
+    let mut exposure_map: std::collections::HashMap<i64, (i64, i64)> =
+        std::collections::HashMap::new();
+    {
+        let conn = db.connect().await?;
+        let mut exp_rows = conn
+            .query(
+                "SELECT vocabulary_id, COUNT(*), MAX(id)
+                 FROM practice_questions
+                 WHERE vocabulary_id IS NOT NULL
+                 GROUP BY vocabulary_id",
+                (),
+            )
+            .await?;
+        while let Some(r) = exp_rows.next().await? {
+            if let (Ok(vid), Ok(cnt), Ok(last_id)) =
+                (r.get::<i64>(0), r.get::<i64>(1), r.get::<i64>(2))
+            {
+                exposure_map.insert(vid, (cnt, last_id));
+            }
+        }
+    }
+
+    let explicit_mastered = req.status.as_deref() == Some("mastered");
+    filtered.sort_by_key(|v| {
+        let mastered_rank = if !explicit_mastered && v.status == "mastered" {
+            1i64
+        } else {
+            0i64
+        };
+        let (cnt, last_id) = exposure_map.get(&v.id).copied().unwrap_or((0, 0));
+        (mastered_rank, cnt, last_id)
+    });
+
     let selected = &filtered[..count];
+
+    let difficulty = match req
+        .difficulty
+        .as_deref()
+        .map(str::trim)
+        .unwrap_or("easy")
+        .to_lowercase()
+        .as_str()
+    {
+        "medium" => "medium".to_string(),
+        "hard" => "hard".to_string(),
+        _ => "easy".to_string(),
+    };
 
     let questions: Vec<NewPracticeQuestionRow> = if mode == "system" {
         let all_pool = vocabulary_repo::list_vocabularies(db, &VocabularyFilter::default()).await?;
@@ -275,7 +436,14 @@ pub async fn create_practice_quiz(
             .iter()
             .enumerate()
             .map(|(idx, vocab)| {
-                build_system_question(vocab, &req.question_type, &filtered, &all_pool, idx as i64)
+                build_system_question(
+                    vocab,
+                    &req.question_type,
+                    &difficulty,
+                    &filtered,
+                    &all_pool,
+                    idx as i64,
+                )
             })
             .collect()
     } else {
@@ -291,11 +459,18 @@ pub async fn create_practice_quiz(
             })
             .collect();
 
-        let system_prompt = "Bạn là trợ lý tạo bài tập tiếng Anh cho người Việt Nam trình độ A1-A2. Trả về JSON { \"questions\": [{ \"vocabularyId\": number, \"questionType\": string, \"prompt\": string, \"options\": string[], \"correctAnswer\": string, \"explanationVi\": string }] }.";
+        let difficulty_hint = match difficulty.as_str() {
+            "medium" => "Độ khó TRUNG BÌNH (B1-B2): câu ngữ cảnh tự nhiên hơn, các đáp án nhiễu cùng loại từ và gần nghĩa hơn.",
+            "hard" => "Độ khó KHÓ (B2-C1): dùng câu ghép/ngữ cảnh học thuật hoặc bẫy gần nghĩa tinh tế để thử thách người học.",
+            _ => "Độ khó DỄ (A1-A2): câu đơn giản, rõ ràng, phù hợp người mới bắt đầu.",
+        };
+
+        let system_prompt = "Bạn là trợ lý tạo bài tập tiếng Anh cho người Việt Nam. Trả về JSON { \"questions\": [{ \"vocabularyId\": number, \"questionType\": string, \"prompt\": string, \"options\": string[], \"correctAnswer\": string, \"explanationVi\": string }] }. Với dạng \"listening\", đặt prompt là \"Nghe phát âm và chọn từ tiếng Anh bạn vừa nghe:\", options gồm 4 từ tiếng Anh và correctAnswer là từ tiếng Anh mục tiêu. Với dạng \"en_to_vi\", luôn cung cấp options gồm 4 lựa chọn nghĩa tiếng Việt để người học chọn thay vì tự gõ. Với dạng \"fill_blank\" và \"vi_to_en\", luôn để \"options\": [] để người học tự gõ đáp án tiếng Anh.";
         let user_prompt = format!(
-            "Tạo {} câu hỏi dạng \"{}\" từ danh sách từ vựng sau: {}",
+            "Tạo {} câu hỏi dạng \"{}\" ({}) từ danh sách từ vựng sau: {}",
             count,
             req.question_type,
+            difficulty_hint,
             serde_json::to_string(&words_summary)?
         );
 
@@ -329,6 +504,7 @@ pub async fn create_practice_quiz(
         req.topic_id,
         req.status.as_deref(),
         req.level.as_deref(),
+        &difficulty,
         &questions,
     )
     .await?;
@@ -358,7 +534,7 @@ pub async fn list_practice_history(
     db: &Database,
     limit: usize,
 ) -> AppResult<Vec<PracticeHistoryItemDto>> {
-    practice_repo::list_practice_history(db, limit.clamp(1, 50)).await
+    practice_repo::list_practice_history(db, limit.clamp(1, 200)).await
 }
 
 #[cfg(test)]
@@ -414,6 +590,7 @@ mod tests {
                 status: Some("all".to_string()),
                 level: Some("all".to_string()),
                 question_count: 5,
+                difficulty: None,
             },
         )
         .await;
@@ -446,6 +623,7 @@ mod tests {
                 status: Some("all".to_string()),
                 level: Some("A1".to_string()),
                 question_count: 4,
+                difficulty: None,
             },
         )
         .await
@@ -483,6 +661,7 @@ mod tests {
                 status: None,
                 level: None,
                 question_count: 3,
+                difficulty: None,
             },
         )
         .await;

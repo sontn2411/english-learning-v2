@@ -36,6 +36,10 @@ const ISLAND_MENU_ITEMS: MenuItem[] = [
   { id: "dashboard", label: "Thống kê", icon: "/assets/dashboard.webp" },
 ];
 
+export function isPageDisabled(pageId: PageId): boolean {
+  return ISLAND_MENU_ITEMS.some((m) => m.id === pageId && Boolean(m.disabled));
+}
+
 let activePage: PageId = "dashboard";
 let isMenuOpen = false;
 
@@ -84,6 +88,20 @@ function renderLayout(): void {
 
       <main id="page-root" class="page-root"></main>
 
+      <nav class="quick-menu-dock" aria-label="Menu nhanh">
+        ${ISLAND_MENU_ITEMS.filter((item) => !item.disabled)
+          .map(
+            (item) => `
+            <button type="button" class="quick-dock-item" data-page="${item.id}" aria-label="${item.label}" title="${item.label}">
+              <img src="/assets/arrow-active-menu.webp" alt="" class="quick-dock-arrow" />
+              <img src="${item.icon}" alt="" class="quick-dock-icon" />
+              <span class="quick-dock-banner">${item.label}</span>
+            </button>
+          `,
+          )
+          .join("")}
+      </nav>
+
       <div id="global-loading" class="global-loading" role="status" aria-live="polite" aria-hidden="true">
         <div class="global-loading-card">
           <div class="global-loading-spinner">
@@ -126,7 +144,7 @@ function renderLayout(): void {
     navigateTo("settings");
   });
 
-  document.querySelectorAll<HTMLButtonElement>(".island-menu-item[data-page]").forEach((btn) => {
+  document.querySelectorAll<HTMLButtonElement>(".island-menu-item[data-page], .quick-dock-item[data-page]").forEach((btn) => {
     btn.addEventListener("click", () => {
       if (btn.disabled || btn.classList.contains("is-disabled")) return;
       const page = btn.dataset.page as PageId | undefined;
@@ -146,11 +164,11 @@ function renderLayout(): void {
 }
 
 function navigateTo(pageId: PageId): void {
-  if (ISLAND_MENU_ITEMS.some((m) => m.id === pageId && m.disabled)) {
+  if (isPageDisabled(pageId)) {
     return;
   }
   activePage = pageId;
-  document.querySelectorAll<HTMLButtonElement>(".island-menu-item[data-page]").forEach((btn) => {
+  document.querySelectorAll<HTMLButtonElement>(".island-menu-item[data-page], .quick-dock-item[data-page]").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.page === pageId);
   });
 

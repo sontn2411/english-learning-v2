@@ -73,11 +73,12 @@ Tất cả các command bên dưới được khai báo bằng `#[tauri::command
   ```json
   {
     "mode": "system | ai",
-    "questionType": "multiple_choice | fill_blank | guess_meaning | en_to_vi | vi_to_en | mixed",
+    "questionType": "multiple_choice | fill_blank | guess_meaning | en_to_vi | vi_to_en | listening | synonym_antonym | mixed",
     "topicId": 1,
     "status": "all | new | learning | mastered",
     "level": "all | A1 | A2 | B1 | B2 | C1 | C2",
-    "questionCount": 5
+    "questionCount": 5,
+    "difficulty": "easy | medium | hard"
   }
   ```
 - **Hành vi**:
@@ -85,7 +86,7 @@ Tất cả các command bên dưới được khai báo bằng `#[tauri::command
   - Lọc từ vựng phù hợp; nếu `< 3` từ trả lỗi `INSUFFICIENT_VOCABULARY` kèm số từ hiện có.
   - Nếu `mode === "system"`: sinh đề cục bộ `< 300ms`; tự đục lỗ ví dụ cho `fill_blank` (tự chuyển `multiple_choice` nếu thiếu ví dụ); lấy thêm đáp án nhiễu từ toàn kho nếu bộ lọc chỉ có 3 từ.
   - Nếu `mode === "ai"`: gọi `ai_service`; nếu thiếu API key hoặc lỗi trả ngay `AI_NOT_CONFIGURED` / `AI_REQUEST_FAILED` (không fallback sang `system`).
-- **Output**: `PracticeQuizDetailDto` (gồm `id`, `title`, `generationMode`, `questions[]`).
+- **Output**: `PracticeQuizDetailDto` (gồm `id`, `title`, `generationMode`, `difficulty`, `questions[]`).
 
 ### `get_practice_quiz`
 - **Input**: `{ quizId: number }`

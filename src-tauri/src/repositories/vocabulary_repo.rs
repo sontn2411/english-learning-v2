@@ -314,9 +314,19 @@ pub async fn update_vocabulary(
     }
 
     if let Some(status) = input.status.as_deref() {
+        let trimmed_status = status.trim();
         conn.execute(
-            "UPDATE vocabularies SET status = ?1, updated_at = ?2 WHERE id = ?3",
-            params![status.trim(), now, input.id],
+            "UPDATE vocabularies
+             SET status = ?1,
+                 mastery_level = CASE
+                   WHEN ?1 = 'mastered' THEN MAX(mastery_level, 3)
+                   WHEN ?1 = 'new' THEN 0
+                   WHEN ?1 = 'learning' THEN MIN(mastery_level, 2)
+                   ELSE mastery_level
+                 END,
+                 updated_at = ?2
+             WHERE id = ?3",
+            params![trimmed_status, now, input.id],
         )
         .await?;
     }

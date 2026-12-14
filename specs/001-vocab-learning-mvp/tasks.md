@@ -189,6 +189,20 @@ description: "Danh sách tác vụ triển khai chi tiết cho ứng dụng desk
 
 ---
 
+## Phase 10: Độ Khó Bài Luyện Tập (`FR-019`)
+
+**Goal**: Bổ sung tùy chọn **Độ khó (`Dễ` / `Trung bình` / `Khó`)** cho màn hình Tạo bài luyện tập: nâng độ nhiễu cùng loại từ ở Hệ thống, nâng ngữ cảnh B1–C1 ở AI, và áp dụng luật tối đa 1 lần thử lại + ẩn `hint` ở mức `Khó`.
+
+**Independent Test**: Tạo bài ở mức `Khó`, thử trả lời sai 2 lần ở 1 câu hỏi → xác nhận không hiện gợi ý, sai lần 2 chốt câu sai và giữ nguyên `mastery_level`.
+
+- [X] T051 [P] [US3] Thêm cột `practice_quizzes.difficulty` (`data-model.md`) với migration idempotent trong `src-tauri/src/repositories/db.rs` và cập nhật DTO `CreatePracticeQuizRequest` / `PracticeQuizDetailDto` (`contracts/tauri-ipc-v1.md`) trong `src-tauri/src/models/practice.rs` và `src-tauri/src/repositories/practice_repo.rs`
+- [X] T052 [US3] Nâng cấp `practice_service.rs` để lọc đáp án nhiễu cùng `part_of_speech` ở mức `medium`/`hard`, ưu tiên câu gõ chữ ở `hard` (`mixed`) và truyền mức độ khó B1–C1 vào prompt AI trong `src-tauri/src/services/practice_service.rs`
+- [X] T053 [US3] Cập nhật giao diện **Luyện tập** với dropdown chọn **Độ khó (`Dễ` / `Trung bình` / `Khó`)**, hiển thị badge độ khó khi làm bài, và áp dụng luật tối đa 1 lần thử lại + ẩn `hint` ở mức `Khó` trong `src/pages/practice.ts` và `src/styles/practice.css`
+- [ ] T054 [P] Chạy `npm run build` và `cargo test` kiểm tra sau Phase 10
+- [ ] T055 Kiểm chứng đầu-cuối kịch bản số 6 trong `specs/001-vocab-learning-mvp/quickstart.md`
+
+---
+
 ## Dependencies & Execution Order
 
 ### Phase Dependencies

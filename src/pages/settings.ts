@@ -24,12 +24,17 @@ export function mountSettingsPage(root: HTMLElement): void {
 
   const loadStatus = async () => {
     await withGlobalLoading(async () => {
-      const [ai, db] = await Promise.all([
-        callCommand<AiConfigStatusDto>("get_ai_config_status"),
-        callCommand<DbConfigStatusDto>("get_db_config_status"),
-      ]);
-      aiStatus = ai;
-      dbStatus = db;
+      try {
+        const [ai, db] = await Promise.all([
+          callCommand<AiConfigStatusDto>("get_ai_config_status"),
+          callCommand<DbConfigStatusDto>("get_db_config_status"),
+        ]);
+        aiStatus = ai;
+        dbStatus = db;
+      } catch (err) {
+        const text = err instanceof Error ? err.message : String(err);
+        aiMsg = { ok: false, text: `Không thể tải cấu hình: ${text}` };
+      }
       if (root.isConnected) render();
     }, "Đang tải cấu hình...");
   };
@@ -47,13 +52,13 @@ export function mountSettingsPage(root: HTMLElement): void {
 
           <div class="settings-field">
             <label for="st-ai-key">API Key</label>
-            <input id="st-ai-key" class="settings-input" type="password"
+            <input id="st-ai-key" class="settings-input" type="password" autocomplete="new-password"
               placeholder="${aiStatus.configured ? "Đã lưu an toàn (nhập mới để thay đổi)" : "Nhập Gemini API Key..."}" />
           </div>
 
           <div class="settings-field">
             <label for="st-ai-url">Base URL</label>
-            <input id="st-ai-url" class="settings-input" type="text" value="${escapeHtml(aiStatus.baseUrl)}" />
+            <input id="st-ai-url" class="settings-input" type="text" autocomplete="off" value="${escapeHtml(aiStatus.baseUrl)}" />
           </div>
 
           <div class="settings-field">
@@ -95,12 +100,12 @@ export function mountSettingsPage(root: HTMLElement): void {
 
           <div class="settings-field">
             <label for="st-db-url">Turso Database URL</label>
-            <input id="st-db-url" class="settings-input" type="text" value="${escapeHtml(dbStatus.tursoUrl)}" placeholder="libsql://..." />
+            <input id="st-db-url" class="settings-input" type="text" autocomplete="off" value="${escapeHtml(dbStatus.tursoUrl)}" placeholder="libsql://..." />
           </div>
 
           <div class="settings-field">
             <label for="st-db-token">Turso Auth Token</label>
-            <input id="st-db-token" class="settings-input" type="password"
+            <input id="st-db-token" class="settings-input" type="password" autocomplete="new-password"
               placeholder="${dbStatus.tokenConfigured ? "Đã lưu token (nhập mới để thay đổi)" : "Nhập Turso Auth Token..."}" />
           </div>
 
