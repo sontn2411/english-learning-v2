@@ -1,1 +1,0 @@
-ALTER TABLE `quizzes` ADD `generation_mode` text DEFAULT 'system' NOT NULL;
