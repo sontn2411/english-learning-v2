@@ -33,18 +33,60 @@ impl Default for DbConfig {
     }
 }
 
-/// Kiểm tra URL Turso: chỉ cho phép `libsql://` hoặc `https://` để bảo vệ `TURSO_AUTH_TOKEN`.
+/// Kiểm tra URL Turso: chỉ cho phép `libsql://` hoặc `https://`, không chứa userinfo (`@`) hay khoảng trắng.
 pub fn validate_turso_url(raw: &str) -> AppResult<String> {
     let trimmed = raw.trim().trim_end_matches('/');
+    if trimmed.chars().any(char::is_whitespace) {
+        return Err(AppError::InvalidInput(
+            "URL Turso không được chứa khoảng trắng.".to_string(),
+        ));
+    }
     let lower = trimmed.to_ascii_lowercase();
-    let valid = (lower.starts_with("libsql://") && trimmed.len() > "libsql://".len())
-        || (lower.starts_with("https://") && trimmed.len() > "https://".len());
-    if !valid {
+    let rest = if lower.starts_with("libsql://") {
+        &trimmed["libsql://".len()..]
+    } else if lower.starts_with("https://") {
+        &trimmed["https://".len()..]
+    } else {
         return Err(AppError::InvalidInput(
             "URL Turso phải bắt đầu bằng libsql:// hoặc https://.".to_string(),
         ));
+    };
+
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
+    if authority.is_empty() || authority.contains('@') {
+        return Err(AppError::InvalidInput(
+            "URL Turso không hợp lệ (thiếu host hoặc chứa thông tin xác thực trong URL).".to_string(),
+        ));
     }
     Ok(trimmed.to_string())
+}
+
+fn write_config_file_restricted(path: &Path, content: &str) -> std::io::Result<()> {
+    #[cfg(unix)]
+    {
+        use std::io::Write;
+        use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent)?;
+            let _ = std::fs::set_permissions(parent, std::fs::Permissions::from_mode(0o700));
+        }
+        let mut file = std::fs::OpenOptions::new()
+            .create(true)
+            .write(true)
+            .truncate(true)
+            .mode(0o600)
+            .open(path)?;
+        file.write_all(content.as_bytes())?;
+        let _ = std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600));
+        return Ok(());
+    }
+    #[cfg(not(unix))]
+    {
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        std::fs::write(path, content)
+    }
 }
 
 /// Quản lý kết nối libSQL hỗ trợ 2 chế độ: Cục bộ (`local`) và Turso Cloud (`turso`).
@@ -187,15 +229,27 @@ impl Database {
         let next_url = if clean_mode == "turso" {
             validate_turso_url(&turso_url)?
         } else if turso_url.trim().is_empty() {
-            current.turso_url
+            current.turso_url.clone()
         } else {
             validate_turso_url(&turso_url)?
         };
 
+        let url_changed = !current.turso_url.is_empty() && next_url != current.turso_url;
         let next_token = match turso_auth_token {
             Some(t) if !t.trim().is_empty() => t.trim().to_string(),
-            _ => current.turso_auth_token,
+            _ if clean_mode == "turso" && url_changed => {
+                return Err(AppError::InvalidInput(
+                    "Vui lòng nhập Turso Auth Token mới khi thay đổi Turso Database URL.".to_string(),
+                ));
+            }
+            _ => current.turso_auth_token.clone(),
         };
+
+        if clean_mode == "turso" && next_token.trim().is_empty() {
+            return Err(AppError::InvalidInput(
+                "Chế độ Turso yêu cầu Turso Auth Token.".to_string(),
+            ));
+        }
 
         let next_cfg = DbConfig {
             mode: clean_mode,
@@ -209,10 +263,34 @@ impl Database {
             *db_guard = Builder::new_local(":memory:").build().await?;
         }
 
-        let new_inner = Self::build_libsql_db(&next_cfg, &self.local_db_path).await?;
+        let new_inner = match Self::build_libsql_db(&next_cfg, &self.local_db_path).await {
+            Ok(db) => db,
+            Err(err) => {
+                if let Ok(prev_db) = Self::build_libsql_db(&current, &self.local_db_path).await {
+                    let mut db_guard = self.inner.write().await;
+                    *db_guard = prev_db;
+                }
+                return Err(err);
+            }
+        };
+
+        // Kiểm chứng kết nối mới hoạt động trước khi ghi db_config.json ra đĩa.
+        let test_conn = new_inner.connect()?;
+        if next_cfg.mode == "turso" {
+            if let Err(err) = test_conn.query("SELECT 1", ()).await {
+                if let Ok(prev_db) = Self::build_libsql_db(&current, &self.local_db_path).await {
+                    let mut db_guard = self.inner.write().await;
+                    *db_guard = prev_db;
+                }
+                return Err(AppError::DatabaseError(format!(
+                    "Không kết nối được tới Turso: {}",
+                    err
+                )));
+            }
+        }
 
         let serialized = serde_json::to_string_pretty(&next_cfg)?;
-        std::fs::write(&self.config_path, serialized)
+        write_config_file_restricted(&self.config_path, &serialized)
             .map_err(|e| AppError::DatabaseError(format!("Không lưu được cấu hình DB: {}", e)))?;
 
         {
@@ -473,6 +551,8 @@ mod tests {
         assert!(validate_turso_url("libsql://my-db.turso.io").is_ok());
         assert!(validate_turso_url("https://my-db.turso.io").is_ok());
         assert!(validate_turso_url("http://my-db.turso.io").is_err());
+        assert!(validate_turso_url("https://user:pass@my-db.turso.io").is_err());
+        assert!(validate_turso_url("libsql://").is_err());
         assert!(validate_turso_url("").is_err());
     }
 

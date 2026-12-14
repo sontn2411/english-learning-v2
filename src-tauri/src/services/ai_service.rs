@@ -147,13 +147,8 @@ impl AiConfigState {
             timeout_ms: current_timeout,
         };
 
-        if let Some(parent) = self.config_path.parent() {
-            std::fs::create_dir_all(parent).map_err(|e| {
-                AppError::InternalError(format!("Không tạo được thư mục cấu hình: {}", e))
-            })?;
-        }
         let serialized = serde_json::to_string_pretty(&updated)?;
-        std::fs::write(&self.config_path, serialized).map_err(|e| {
+        write_ai_config_restricted(&self.config_path, &serialized).map_err(|e| {
             AppError::InternalError(format!("Không lưu được cấu hình AI: {}", e))
         })?;
 
@@ -168,21 +163,59 @@ impl AiConfigState {
     }
 }
 
-/// Kiểm tra URL dịch vụ AI: chỉ cho phép HTTPS hoặc HTTP trên localhost/127.0.0.1.
+fn write_ai_config_restricted(path: &std::path::Path, content: &str) -> std::io::Result<()> {
+    #[cfg(unix)]
+    {
+        use std::io::Write;
+        use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent)?;
+            let _ = std::fs::set_permissions(parent, std::fs::Permissions::from_mode(0o700));
+        }
+        let mut file = std::fs::OpenOptions::new()
+            .create(true)
+            .write(true)
+            .truncate(true)
+            .mode(0o600)
+            .open(path)?;
+        file.write_all(content.as_bytes())?;
+        let _ = std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600));
+        return Ok(());
+    }
+    #[cfg(not(unix))]
+    {
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        std::fs::write(path, content)
+    }
+}
+
+/// Kiểm tra URL dịch vụ AI: chỉ cho phép HTTPS hoặc HTTP trên localhost/127.0.0.1, không chứa userinfo.
 pub fn validate_ai_base_url(raw: &str) -> AppResult<String> {
     let trimmed = raw.trim().trim_end_matches('/');
     if trimmed.is_empty() {
         return Ok(DEFAULT_BASE_URL.to_string());
     }
+    if trimmed.chars().any(char::is_whitespace) {
+        return Err(AppError::InvalidInput(
+            "URL dịch vụ AI không được chứa khoảng trắng.".to_string(),
+        ));
+    }
 
-    let lower = trimmed.to_ascii_lowercase();
-    let is_https = lower.starts_with("https://") && trimmed.len() > "https://".len();
-    let is_local_http = lower == "http://localhost"
-        || lower.starts_with("http://localhost:")
-        || lower.starts_with("http://localhost/")
-        || lower == "http://127.0.0.1"
-        || lower.starts_with("http://127.0.0.1:")
-        || lower.starts_with("http://127.0.0.1/");
+    let parsed = reqwest::Url::parse(trimmed).map_err(|_| {
+        AppError::InvalidInput("URL dịch vụ AI không hợp lệ.".to_string())
+    })?;
+
+    if !parsed.username().is_empty() || parsed.password().is_some() {
+        return Err(AppError::InvalidInput(
+            "URL dịch vụ AI không được chứa thông tin xác thực (userinfo).".to_string(),
+        ));
+    }
+
+    let is_https = parsed.scheme() == "https" && parsed.host_str().is_some();
+    let is_local_http = parsed.scheme() == "http"
+        && matches!(parsed.host_str(), Some("localhost") | Some("127.0.0.1"));
 
     if !is_https && !is_local_http {
         return Err(AppError::InvalidInput(
@@ -409,9 +442,11 @@ pub async fn request_ai_json<T: for<'de> Deserialize<'de>>(
         return Err(AppError::AiNotConfigured);
     }
 
+    const MAX_AI_RESPONSE_BYTES: usize = 5 * 1024 * 1024;
     let timeout_ms = cfg.timeout_ms.clamp(3_000, 120_000);
     let client = Client::builder()
         .timeout(Duration::from_millis(timeout_ms))
+        .redirect(reqwest::redirect::Policy::none())
         .build()
         .map_err(|e| AppError::AiRequestFailed(e.to_string()))?;
 
@@ -442,10 +477,26 @@ pub async fn request_ai_json<T: for<'de> Deserialize<'de>>(
         )));
     }
 
-    let json_resp: serde_json::Value = resp
-        .json()
+    if let Some(len) = resp.content_length() {
+        if len as usize > MAX_AI_RESPONSE_BYTES {
+            return Err(AppError::AiRequestFailed(
+                "Phản hồi AI vượt quá kích thước cho phép".to_string(),
+            ));
+        }
+    }
+
+    let raw_bytes = resp
+        .bytes()
         .await
         .map_err(|e| AppError::AiRequestFailed(e.to_string()))?;
+    if raw_bytes.len() > MAX_AI_RESPONSE_BYTES {
+        return Err(AppError::AiRequestFailed(
+            "Phản hồi AI vượt quá kích thước cho phép".to_string(),
+        ));
+    }
+
+    let json_resp: serde_json::Value = serde_json::from_slice(&raw_bytes)
+        .map_err(|e| AppError::AiRequestFailed(format!("Phản hồi JSON không hợp lệ: {}", e)))?;
 
     let content = json_resp["choices"][0]["message"]["content"]
         .as_str()
@@ -487,6 +538,8 @@ mod tests {
         assert!(validate_ai_base_url("http://localhost:11434/v1").is_ok());
         assert!(validate_ai_base_url("http://127.0.0.1:1234/v1").is_ok());
         assert!(validate_ai_base_url("http://example.com/v1").is_err());
+        assert!(validate_ai_base_url("http://localhost:x@example.com/v1").is_err());
+        assert!(validate_ai_base_url("http://127.0.0.1:x@example.com/v1").is_err());
         assert!(validate_ai_base_url("ftp://example.com").is_err());
     }
 

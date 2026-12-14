@@ -80,13 +80,15 @@ impl serde::Serialize for AppError {
 
 impl From<libsql::Error> for AppError {
     fn from(err: libsql::Error) -> Self {
-        Self::DatabaseError(err.to_string())
+        eprintln!("[libsql] database error: {}", err);
+        Self::DatabaseError("Thao tác cơ sở dữ liệu thất bại.".to_string())
     }
 }
 
 impl From<serde_json::Error> for AppError {
     fn from(err: serde_json::Error) -> Self {
-        Self::InternalError(format!("Lỗi xử lý JSON: {}", err))
+        eprintln!("[serde_json] parse/serialize error: {}", err);
+        Self::InternalError("Dữ liệu JSON không hợp lệ.".to_string())
     }
 }
 

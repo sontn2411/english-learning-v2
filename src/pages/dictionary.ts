@@ -405,6 +405,13 @@ export function mountDictionaryPage(root: HTMLElement): void {
     fileInput?.addEventListener("change", () => {
       const file = fileInput.files?.[0];
       if (!file) return;
+      const MAX_TXT_BYTES = 512 * 1024;
+      if (file.size > MAX_TXT_BYTES) {
+        errorMsg = "Tệp .txt vượt quá giới hạn 512 KB. Vui lòng chia nhỏ danh sách từ.";
+        fileInput.value = "";
+        render();
+        return;
+      }
       void file.text().then((content) => {
         batchText = batchText.trim() ? `${batchText.trim()}\n${content}` : content;
         errorMsg = "";

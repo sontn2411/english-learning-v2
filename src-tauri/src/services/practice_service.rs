@@ -474,21 +474,38 @@ pub async fn create_practice_quiz(
             serde_json::to_string(&words_summary)?
         );
 
+        let selected_ids: std::collections::HashSet<i64> =
+            selected.iter().map(|v| v.id).collect();
         let raw: RawAiQuizEnvelope = request_ai_json(cfg, system_prompt, &user_prompt).await?;
-        let validated = validate_practice_questions(raw.questions)?;
+        let mut validated = validate_practice_questions(raw.questions)?;
+        validated.truncate(count);
         validated
             .into_iter()
             .enumerate()
-            .map(|(idx, item)| NewPracticeQuestionRow {
-                vocabulary_id: item.vocabulary_id,
-                question_type: item
+            .map(|(idx, item)| {
+                let vocab_id = item.vocabulary_id.filter(|id| selected_ids.contains(id));
+                let qtype = item
                     .question_type
-                    .unwrap_or_else(|| req.question_type.clone()),
-                prompt: item.prompt.unwrap_or_default().trim().to_string(),
-                options: item.options.unwrap_or_default(),
-                correct_answer: item.correct_answer.unwrap_or_default().trim().to_string(),
-                explanation_vi: item.explanation_vi.unwrap_or_default().trim().to_string(),
-                order_index: idx as i64,
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|t| VALID_QUESTION_TYPES.contains(t) && *t != "mixed")
+                    .map(str::to_string)
+                    .unwrap_or_else(|| {
+                        if req.question_type == "mixed" {
+                            "multiple_choice".to_string()
+                        } else {
+                            req.question_type.clone()
+                        }
+                    });
+                NewPracticeQuestionRow {
+                    vocabulary_id: vocab_id,
+                    question_type: qtype,
+                    prompt: item.prompt.unwrap_or_default().trim().to_string(),
+                    options: item.options.unwrap_or_default(),
+                    correct_answer: item.correct_answer.unwrap_or_default().trim().to_string(),
+                    explanation_vi: item.explanation_vi.unwrap_or_default().trim().to_string(),
+                    order_index: idx as i64,
+                }
             })
             .collect()
     };

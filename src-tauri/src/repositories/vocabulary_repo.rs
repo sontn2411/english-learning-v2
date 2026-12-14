@@ -141,9 +141,13 @@ pub async fn list_vocabularies(
     let mut param_idx = 1usize;
 
     if let Some(q) = filter.query.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
-        let pattern = format!("%{}%", q);
+        let escaped = q
+            .replace('\\', "\\\\")
+            .replace('%', "\\%")
+            .replace('_', "\\_");
+        let pattern = format!("%{}%", escaped);
         sql.push_str(&format!(
-            " AND (v.word LIKE ?{} OR v.meaning_vi LIKE ?{} OR v.notes LIKE ?{})",
+            " AND (v.word LIKE ?{} ESCAPE '\\' OR v.meaning_vi LIKE ?{} ESCAPE '\\' OR v.notes LIKE ?{} ESCAPE '\\')",
             param_idx,
             param_idx + 1,
             param_idx + 2
